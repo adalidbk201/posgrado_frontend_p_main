@@ -1,10 +1,37 @@
- :host {
+/* =========================
+   VARIABLES (marca fija + cuerpo tema-reactivo)
+========================= */
+:host {
   display: block;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100dvh; /*  cubre bien el viewport en móvil (evita barras negras) */
   padding: 2rem 1rem;
+
+  /*  IDENTIDAD DE MARCA de esta página (fija, no depende del tema) */
+  --marca-1: #667eea;
+  --marca-2: #764ba2;
+  --marca-gradient: linear-gradient(135deg, var(--marca-1) 0%, var(--marca-2) 100%);
+
+  /*  Tintes locales derivados del tema */
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+  --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, transparent);
+
+  --radius-md: 12px;
+  --radius-sm: 6px;
+
+  /*  El gradiente de fondo de la página es de marca → fijo */
+  background: var(--marca-gradient);
 }
 
+html[data-theme='dark'] :host {
+  --color-success: #34d399;
+  --color-danger: #f87171;
+}
+
+/* =========================
+   CONTENEDOR Y TARJETA
+========================= */
 .recuperacion-container {
   max-width: 600px;
   margin: 0 auto;
@@ -12,18 +39,23 @@
 }
 
 .recuperacion-card {
-  background: #ffffff;
+  /*  era #ffffff → ahora superficie del tema (blanca en light, oscura en dark) */
+  background: var(--color-surface);
   border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xl);
   overflow: hidden;
   animation: slideUp 0.6s ease-out;
 }
 
+/* =========================
+   HEADER (marca fija — siempre sobre gradiente)
+========================= */
 .recuperacion-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--marca-gradient);
   padding: 2.5rem 2rem;
   text-align: center;
-  color: #ffffff;
+  color: #ffffff; /*  fijo: siempre sobre gradiente oscuro de marca */
 
   .icon-wrapper {
     display: inline-flex;
@@ -31,7 +63,7 @@
     justify-content: center;
     width: 80px;
     height: 80px;
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.2); /*  fijo: glass sobre gradiente */
     border-radius: 50%;
     margin-bottom: 1.5rem;
     backdrop-filter: blur(10px);
@@ -50,10 +82,13 @@
     opacity: 0.9;
     margin: 0;
     font-weight: 400;
-    color: #f9fafb;
+    color: #f9fafb; /*  fijo: sobre gradiente */
   }
 }
 
+/* =========================
+   FORMULARIO (cuerpo tema-reactivo)
+========================= */
 .modern-form {
   padding: 2.5rem 2rem;
 }
@@ -75,17 +110,19 @@
   gap: 0.5rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #374151;
+  /*  era #374151 → texto del tema */
+  color: var(--color-text-secondary);
   margin-bottom: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 
+  /*  ícono de marca (morado) → legible sobre surface en ambos temas */
   .label-icon {
-    color: #667eea;
+    color: var(--marca-1);
   }
 
   .required {
-    color: #ef4444;
+    color: var(--color-danger);
     font-size: 1rem;
     margin-left: 0.25rem;
   }
@@ -101,35 +138,36 @@
   width: 100%;
   padding: 0.875rem 3rem 0.875rem 1rem;
   font-size: 1rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  background: #f9fafb;
-  color: #111827;
+  /*  todo el bloque de color ahora es del tema */
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  color: var(--color-text-primary);
   transition: all 0.3s ease;
   outline: none;
 
   &::placeholder {
-    color: #9ca3af;
+    color: var(--color-text-muted);
   }
 
   &:hover {
-    border-color: #d1d5db;
-    background: #ffffff;
+    border-color: var(--color-text-muted);
+    background: var(--color-surface);
   }
 
   &:focus {
-    border-color: #667eea;
-    background: #ffffff;
-    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    border-color: var(--marca-1); /*  focus = marca, no primario del tema */
+    background: var(--color-surface);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--marca-1) 22%, transparent);
   }
 
   &-error {
-    border-color: #ef4444;
-    background: #fef2f2;
+    border-color: var(--color-danger);
+    background: var(--color-danger-light);
 
     &:focus {
-      border-color: #ef4444;
-      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+      border-color: var(--color-danger);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-danger) 22%, transparent);
     }
   }
 }
@@ -137,15 +175,18 @@
 .input-icon {
   position: absolute;
   right: 1rem;
-  color: #9ca3af;
+  color: var(--color-text-muted);
   pointer-events: none;
   transition: color 0.3s ease;
 
   .form-control:focus + & {
-    color: #667eea;
+    color: var(--marca-1);
   }
 }
 
+/* =========================
+   MENSAJES DE ERROR
+========================= */
 .error-messages {
   margin-top: 0.5rem;
   animation: slideDown 0.3s ease-out;
@@ -156,10 +197,11 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: #fef2f2;
-  border-left: 3px solid #ef4444;
-  border-radius: 6px;
-  color: #dc2626;
+  /*  era #fef2f2 / #dc2626 → tintes del tema */
+  background: var(--color-danger-light);
+  border-left: 3px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger);
   font-size: 0.875rem;
   font-weight: 500;
   margin-bottom: 0.25rem;
@@ -173,12 +215,15 @@
   }
 }
 
+/* =========================
+   ACCIONES
+========================= */
 .form-actions {
   display: flex;
   gap: 1rem;
   margin-top: 2rem;
   padding-top: 2rem;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-border);
 
   @media (max-width: 640px) {
     flex-direction: column-reverse;
@@ -196,7 +241,7 @@
   font-size: 1rem;
   font-weight: 600;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.3s ease;
   text-transform: uppercase;
@@ -209,16 +254,24 @@
   &:hover svg {
     transform: translateX(-3px);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--marca-1);
+    outline-offset: 2px;
+  }
 }
 
 .btn-secondary {
-  background: #f3f4f6;
-  color: #374151;
+  /*  era #f3f4f6 / #374151 → tema-reactivo */
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
 
   &:hover {
-    background: #e5e7eb;
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-sm);
   }
 
   &:active {
@@ -227,12 +280,13 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  /*  CTA de marca → gradiente fijo, siempre morado */
+  background: var(--marca-gradient);
   color: #ffffff;
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--marca-1) 45%, transparent);
   }
 
   &:active:not(:disabled) {
@@ -246,50 +300,32 @@
   }
 }
 
-// Animaciones
+/* =========================
+   ANIMACIONES
+========================= */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 0.8;
-  }
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.05); opacity: 0.8; }
 }
 
-// Responsive
+/* =========================
+   RESPONSIVE
+========================= */
 @media (max-width: 640px) {
   :host {
     padding: 1rem 0.5rem;
@@ -329,5 +365,21 @@
   .btn-secondary,
   .btn-primary {
     width: 100%;
+  }
+}
+
+/* =========================
+   ACCESIBILIDAD
+========================= */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: high) {
+  .form-control {
+    border-width: 2px;
   }
 }
