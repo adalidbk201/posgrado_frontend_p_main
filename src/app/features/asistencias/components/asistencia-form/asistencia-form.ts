@@ -1,4 +1,6 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { Component, computed, inject, output, signal,  ElementRef,
+  viewChild,
+  effect, } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AsistenciaRequest } from '../../models/asistencia-request.interfacace';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,6 +14,8 @@ import { ColacionesService } from '../../../colaciones/services/colaciones.servi
   styleUrl: './asistencia-form.scss',
 })
 export class AsistenciaForm {
+   readonly modalElement = viewChild<ElementRef<HTMLDivElement>>('modalElement');
+
    private readonly router = inject(Router);
    private readonly route = inject(ActivatedRoute);
    // Ya no recibe "asistencia" — este formulario es solo para CREAR
@@ -107,25 +111,97 @@ export class AsistenciaForm {
     // Cargar colaciones.
     this.cargarColaciones(1);
 
+    effect(() => {
+      if (this.mostrarModalConfirmacion()) {
+        setTimeout(() => {
+          this.modalElement()?.nativeElement.focus();
+        });
+      }
+    });
+
   }
 
-  enviarFormulario(): void {
-    if (this.formulario.invalid || this.formulario.pending) {
-      this.formulario.markAllAsTouched();
-      return;
+  // =========================================================
+  // MODAL DE CONFIRMACIÓN DE ASISTENCIA
+  // =========================================================
+
+  readonly mostrarModalConfirmacion = signal(false);
+
+  readonly datosPendientes = signal<{
+    datos: AsistenciaRequest;
+    id_colacion: string;
+  } | null>(null);
+
+  /** --------------------ENVIAR FORMULARIO -----------------------*/
+    // =========================================================
+    // PREPARAR REGISTRO Y MOSTRAR CONFIRMACIÓN
+    // =========================================================
+
+    enviarFormulario(): void {
+
+      if (this.formulario.invalid || this.formulario.pending) {
+        this.formulario.markAllAsTouched();
+        return;
+      }
+
+      const v = this.formulario.getRawValue();
+
+      const datos: AsistenciaRequest = {
+        ci: v.ci.trim(),
+      };
+
+      // Guardar temporalmente los datos
+      this.datosPendientes.set({
+        datos,
+        id_colacion: v.colacion,
+      });
+
+      // Mostrar modal
+      this.mostrarModalConfirmacion.set(true);
     }
 
-    const v = this.formulario.getRawValue();
 
-    const datos: AsistenciaRequest = {
-      ci: v.ci.trim(),
-    };
+    // =========================================================
+    // CONFIRMAR REGISTRO
+    // =========================================================
 
-    this.guardar.emit({datos, id_colacion: v.colacion});
-    this.formulario.patchValue({
+    confirmarRegistro(): void {
+
+      const pendientes = this.datosPendientes();
+
+      if (!pendientes) {
+        return;
+      }
+
+      // Emitir los datos al componente padre
+      this.guardar.emit(pendientes);
+
+      // Cerrar modal y limpiar formulario
+      this.mostrarModalConfirmacion.set(false);
+      this.datosPendientes.set(null);
+
+      this.formulario.patchValue({
         ci: '',
-      })
-  }
+      });
+
+      this.formulario.controls.ci.markAsPristine();
+      this.formulario.controls.ci.markAsUntouched();
+    }
+
+
+    // =========================================================
+    // CANCELAR CONFIRMACIÓN
+    // =========================================================
+
+    cancelarConfirmacion(): void {
+
+      this.mostrarModalConfirmacion.set(false);
+
+      // No limpiar el formulario.
+      // El administrador puede corregir o confirmar nuevamente.
+
+      this.datosPendientes.set(null);
+    }
 }
 
     

@@ -310,6 +310,148 @@
     color: var(--color-text-primary);
   }
 }
+/* ==========================================
+   MODAL DE CONFIRMACIÓN
+========================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+
+  animation: aparecerOverlay 0.2s ease;
+}
+
+.modal-confirmacion {
+  width: 100%;
+  max-width: 440px;
+
+  padding: 30px;
+
+  background: var(--card-bg, #ffffff);
+  color: var(--text-color, #1f2937);
+
+  border-radius: 16px;
+
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+
+  text-align: center;
+
+  animation: aparecerModal 0.25s ease;
+}
+
+.modal-icono {
+  width: 65px;
+  height: 65px;
+
+  margin: 0 auto 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+}
+
+.modal-contenido h2 {
+  margin-bottom: 12px;
+
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.modal-contenido p {
+  font-size: 14px;
+  line-height: 1.6;
+
+  margin-bottom: 14px;
+}
+
+.modal-advertencia {
+  display: block;
+
+  font-size: 12px;
+  color: #d97706;
+
+  margin-bottom: 20px;
+}
+
+.modal-acciones {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn-modal-cancelar,
+.btn-modal-confirmar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 11px 18px;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-modal-cancelar {
+  background: #e5e7eb;
+  color: #374151;
+
+  &:hover {
+    background: #d1d5db;
+  }
+}
+
+.btn-modal-confirmar {
+  background: #2563eb;
+  color: white;
+
+  &:hover {
+    background: #1d4ed8;
+  }
+}
+
+@keyframes aparecerOverlay {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aparecerModal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
 /* =========================
    RESPONSIVE

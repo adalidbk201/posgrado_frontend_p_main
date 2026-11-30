@@ -90,5 +90,9 @@ export class PersonasService {
     eliminarPersona(id: string): Observable<void> {
         return this.http.delete<void>(`${this.apiUrl}${id}/`);
     }
+
+    //===========================
+    // BUSQUEDA DE PERSONAS
+    
       
 }
