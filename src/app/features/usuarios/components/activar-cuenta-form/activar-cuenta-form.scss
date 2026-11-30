@@ -1,37 +1,36 @@
 /* =========================
-   VARIABLES
+   VARIABLES (solo las LOCALES; las globales se heredan de _themes.scss)
 ========================= */
 :host {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  
+  /* ⭐ Colores semánticos locales */
   --color-success: #10b981;
-  --color-success-light: #d1fae5;
   --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
   --color-danger: #ef4444;
-  --color-danger-light: #fee2e2;
   --color-info: #3b82f6;
-  --color-info-light: #dbeafe;
-  
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-focus: #2563eb;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  
+
+  /* ⭐ Tintes derivados del tema (no hex fijos) */
+  --color-success-light: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-warning-light: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --color-info-light: color-mix(in srgb, var(--color-info) 12%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ⚠️ NO redefinir: --color-primary, --color-primary-dark, --color-surface,
+     --color-background, --color-border, --color-text-*, --shadow-*.
+     Vienen de _themes.scss y cambian solos con el tema. */
+}
+
+html[data-theme='dark'] :host {
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
 }
 
 /* =========================
@@ -42,7 +41,12 @@
   margin: 0 auto;
   padding: 32px;
   animation: fadeIn 0.3s ease-out;
-  background-color: #ffffff;
+
+  /* ⭐ era #ffffff → superficie del tema (blanca en light, oscura en dark) */
+  background-color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
 }
 
 @keyframes fadeIn {
@@ -71,7 +75,7 @@
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.5px;
-  
+
   .title-icon { color: var(--color-primary); }
   .title-icon--success { color: var(--color-success); }
 }
@@ -124,7 +128,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 20px;
-  
+
   &--two-columns {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -134,7 +138,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  
+
   &--full { grid-column: 1 / -1; }
 }
 
@@ -145,7 +149,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-text-primary);
-  
+
   .label-icon { color: var(--color-text-muted); flex-shrink: 0; }
   .required { color: var(--color-danger); font-weight: 700; margin-left: 2px; }
 }
@@ -163,21 +167,24 @@
   background: var(--color-surface);
   transition: all var(--transition-fast);
   font-family: inherit;
-  
+
   &::placeholder { color: var(--color-text-muted); }
   &:hover { border-color: var(--color-text-muted); }
-  
+
   &:focus {
     outline: none;
-    border-color: var(--color-border-focus);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    border-color: var(--color-primary);   /* ⭐ era --color-border-focus fijo */
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
-  
+
   &-error {
     border-color: var(--color-danger);
-    &:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1); }
+    &:focus {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 12%, transparent);
+    }
   }
-  
+
+  /* ⭐ Input de código monoespaciado: fondo del tema para legibilidad */
   &--code {
     font-family: 'SF Mono', Monaco, monospace;
     font-size: 16px;
@@ -185,6 +192,7 @@
     letter-spacing: 2px;
     text-align: center;
     text-transform: uppercase;
+    background: var(--color-background);
   }
 }
 
@@ -215,9 +223,9 @@
   font-size: 12px;
   font-weight: 500;
   border-left: 3px solid var(--color-danger);
-  
+
   svg { flex-shrink: 0; }
-  
+
   &--small { padding: 4px 8px; font-size: 12px; }
 }
 
@@ -229,20 +237,21 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px;
+  /* ⭐ era --color-info-light (#dbeafe) → ahora tinte del tema */
   background: var(--color-info-light);
   border-radius: var(--radius-md);
   border-left: 4px solid var(--color-info);
   margin-top: 24px;
-  
+
   svg {
     color: var(--color-info);
     flex-shrink: 0;
     margin-top: 2px;
   }
-  
+
   .helper-content {
     flex: 1;
-    
+
     strong {
       display: block;
       font-size: 13px;
@@ -250,7 +259,7 @@
       color: var(--color-text-primary);
       margin-bottom: 4px;
     }
-    
+
     p {
       margin: 0;
       font-size: 13px;
@@ -284,21 +293,23 @@
   cursor: pointer;
   transition: all var(--transition-fast);
   font-family: inherit;
-  
+
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 
+/* ⭐ Botón de activación = verde semántico, ahora tema-reactivo */
 .btn-primary {
   background: var(--color-success);
-  color: white;
+  color: #ffffff;
   box-shadow: var(--shadow-sm);
-  
+
   &:hover:not(:disabled) {
-    background: #059669;
+    /* ⭐ era #059669 fijo → oscurece el verde del tema */
+    background: color-mix(in srgb, var(--color-success) 85%, #000);
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
   }
-  
+
   &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
@@ -306,7 +317,7 @@
   background: var(--color-background);
   color: var(--color-text-secondary);
   border: 1.5px solid var(--color-border);
-  
+
   &:hover {
     background: var(--color-surface);
     border-color: var(--color-text-muted);
@@ -321,12 +332,12 @@
   .form-container { padding: 16px; }
   .form-title { font-size: 24px; }
   .form-grid--two-columns { grid-template-columns: 1fr; }
-  
+
   .form-actions {
     flex-direction: column-reverse;
     button { width: 100%; justify-content: center; }
   }
-  
+
   .helper-message {
     flex-direction: column;
     gap: 8px;

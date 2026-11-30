@@ -32,7 +32,7 @@ export class ActivarUsuario {
     readonly errorActivacion = signal(false);
     readonly mensajeerror=signal('')
 
-    // metodo crearSala
+    // metodo activarPerfil
     activarPerfil(datos: ActivarCuentaRequest): void {
   
       // llamamos al metodo activarCuenta: usamos .susbribe para recibir la resopuesta http Post

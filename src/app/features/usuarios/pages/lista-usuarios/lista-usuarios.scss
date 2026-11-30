@@ -1,42 +1,45 @@
 /* =========================
-   VARIABLES
+   VARIABLES (solo las LOCALES; las globales se heredan de _themes.scss)
 ========================= */
 :host {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  
+  /*  Colores semánticos locales */
   --color-success: #10b981;
-  --color-success-light: #d1fae5;
   --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
   --color-danger: #ef4444;
-  --color-danger-light: #fee2e2;
   --color-info: #3b82f6;
-  --color-info-light: #dbeafe;
   --color-purple: #8b5cf6;
-  --color-purple-light: #ede9fe;
+
+  /*  Gris local (badge inactivo, texto secundario neutro) */
   --color-gray: #6b7280;
-  --color-gray-light: #f3f4f6;
-  
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  
+  --color-gray-light: color-mix(in srgb, var(--color-gray) 12%, transparent);
+
+  /*  Tintes derivados del tema (no hex fijos) */
+  --color-success-light: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-warning-light: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --color-info-light: color-mix(in srgb, var(--color-info) 12%, transparent);
+  --color-purple-light: color-mix(in srgb, var(--color-purple) 12%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /*  NO redefinir: --color-primary, --color-primary-dark, --color-surface,
+     --color-background, --color-border, --color-text-*, --shadow-*.
+     Vienen de _themes.scss y cambian solos con el tema. */
+}
+
+html[data-theme='dark'] :host {
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+  --color-purple: #a78bfa;
+  --color-gray: #94a3b8;   /*  gris más claro para contraste sobre oscuro */
 }
 
 /* =========================
@@ -50,14 +53,8 @@
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* =========================
@@ -85,7 +82,7 @@
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.5px;
-  
+
   .title-icon {
     color: var(--color-primary);
   }
@@ -140,16 +137,17 @@
   color: var(--color-text-primary);
   background: var(--color-background);
   transition: all var(--transition-fast);
-  
+
   &::placeholder {
     color: var(--color-text-muted);
   }
-  
+
   &:focus {
     outline: none;
     border-color: var(--color-primary);
     background: var(--color-surface);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    /*  era rgba(37,99,235,0.1) */
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 }
 
@@ -165,7 +163,7 @@
   padding: 4px;
   border-radius: var(--radius-sm);
   transition: all var(--transition-fast);
-  
+
   &:hover {
     color: var(--color-text-primary);
     background: var(--color-background);
@@ -199,11 +197,11 @@
 .modern-table {
   width: 100%;
   border-collapse: collapse;
-  
+
   thead {
     background: var(--color-background);
     border-bottom: 2px solid var(--color-border);
-    
+
     th {
       padding: 14px 20px;
       text-align: left;
@@ -215,20 +213,20 @@
       white-space: nowrap;
     }
   }
-  
+
   tbody {
     .table-row {
       border-bottom: 1px solid var(--color-border);
       transition: background var(--transition-fast);
-      
+
       &:last-child {
         border-bottom: none;
       }
-      
+
       &:hover {
         background: var(--color-background);
       }
-      
+
       td {
         padding: 16px 20px;
         font-size: 14px;
@@ -243,7 +241,7 @@
 .col-number {
   width: 60px;
   text-align: center;
-  
+
   .row-number {
     display: inline-flex;
     align-items: center;
@@ -259,9 +257,10 @@
 }
 
 th.col-actions {
-  width: 160px; /*  Aumentado para acomodar 3 botones de icono */
+  width: 160px; /* Aumentado para acomodar 3 botones de icono */
   text-align: right !important;
 }
+
 /* =========================
    CELDA CORREO ELECTRÓNICO
 ========================= */
@@ -269,18 +268,19 @@ th.col-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   .email-icon {
     color: var(--color-text-muted);
     flex-shrink: 0;
   }
-  
+
   .email-text {
     font-size: 13px;
     color: var(--color-text-secondary);
-    word-break: break-all; /*  Evita que correos largos rompan la tabla */
+    word-break: break-all; /* Evita que correos largos rompan la tabla */
   }
 }
+
 /* CELDA ESTADO */
 .cell-status {
   .status-badge {
@@ -292,55 +292,50 @@ th.col-actions {
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
-    
+
     .status-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
     }
-    
+
     &.status-active {
       background: var(--color-success-light);
       color: var(--color-success);
-      
+      border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
+
       .status-dot {
         animation: pulse-green 2s infinite;
       }
     }
-    
+
     &.status-pending {
       background: var(--color-warning-light);
       color: var(--color-warning);
-      
+      border: 1px solid color-mix(in srgb, var(--color-warning) 25%, transparent);
+
       .status-dot {
         animation: pulse-yellow 2s infinite;
       }
     }
-    
+
     &.status-inactive {
       background: var(--color-gray-light);
       color: var(--color-gray);
+      border: 1px solid color-mix(in srgb, var(--color-gray) 25%, transparent);
     }
   }
 }
 
 @keyframes pulse-green {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 @keyframes pulse-yellow {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 /* CELDA USUARIO */
@@ -350,12 +345,17 @@ th.col-actions {
   gap: 12px;
 }
 
+/*  Avatar: gradiente basado en el primario → cambia solo con el tema */
 .user-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(
+    135deg,
+    var(--color-primary) 0%,
+    color-mix(in srgb, var(--color-primary) 60%, #000) 100%
+  );
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -390,31 +390,36 @@ th.col-actions {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   white-space: nowrap;
-  
+
   &.role-admin {
     background: var(--color-danger-light);
     color: var(--color-danger);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
   }
-  
+
   &.role-estudiante {
     background: var(--color-info-light);
     color: var(--color-info);
+    border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
   }
-  
+
   &.role-profesor {
     background: var(--color-success-light);
     color: var(--color-success);
+    border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
   }
-  
+
   &.role-coordinador {
     background: var(--color-purple-light);
     color: var(--color-purple);
+    border: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
   }
-  
+
   &.role-none,
   &.role-default {
     background: var(--color-gray-light);
     color: var(--color-gray);
+    border: 1px solid color-mix(in srgb, var(--color-gray) 25%, transparent);
   }
 }
 
@@ -438,13 +443,13 @@ th.col-actions {
   transition: all var(--transition-fast);
   position: relative;
   flex-shrink: 0;
-  
+
   &:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
-  
-  // Tooltip personalizado (mismo que en otros módulos)
+
+  /* Tooltip personalizado (mismo que en otros módulos) */
   &::after {
     content: attr(title);
     position: absolute;
@@ -452,7 +457,7 @@ th.col-actions {
     left: 50%;
     transform: translateX(-50%) translateY(4px);
     background: var(--color-text-primary);
-    color: white;
+    color: var(--color-surface); /*  era white: en dark el tooltip sería negro sobre negro */
     padding: 4px 8px;
     border-radius: var(--radius-sm);
     font-size: 11px;
@@ -463,51 +468,52 @@ th.col-actions {
     transition: all var(--transition-fast);
     z-index: 10;
   }
-  
+
   &:hover::after {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
-  
-  // Restaurar Contraseña - Ámbar
+
+  /* Restaurar Contraseña - Ámbar */
   &.btn-restore {
-    background: rgba(245, 158, 11, 0.12);
+    background: var(--color-warning-light);
     color: var(--color-warning);
-    
+
     &:hover {
       background: var(--color-warning);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-warning) 35%, transparent);
     }
   }
-  
-  // Reenviar Correo - Azul
+
+  /* Reenviar Correo - Azul */
   &.btn-email {
-    background: rgba(59, 130, 246, 0.12);
+    background: var(--color-info-light);
     color: var(--color-info);
-    
+
     &:hover {
       background: var(--color-info);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-info) 35%, transparent);
     }
   }
-  
-  // Activar - Verde
+
+  /* Activar - Verde */
   &.btn-activate {
-    background: rgba(16, 185, 129, 0.12);
+    background: var(--color-success-light);
     color: var(--color-success);
-    
+
     &:hover {
       background: var(--color-success);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-success) 35%, transparent);
     }
   }
 }
+
 /* =========================
    ESTADO VACÍO
 ========================= */
@@ -549,42 +555,42 @@ th.col-actions {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .page-title {
     font-size: 24px;
   }
-  
+
   .action-bar {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .search-container {
     max-width: 100%;
   }
-  
+
   .results-info {
     justify-content: center;
   }
-  
+
   .modern-table {
     thead {
       display: none;
     }
-    
+
     tbody {
       .table-row {
         display: flex;
         flex-direction: column;
         padding: 16px;
         gap: 12px;
-        
+
         td {
           padding: 0;
           display: flex;
           justify-content: space-between;
           align-items: center;
-          
+
           &::before {
             content: attr(data-label);
             font-weight: 600;
@@ -593,13 +599,13 @@ th.col-actions {
             text-transform: uppercase;
           }
         }
-        
+
         .col-number,
         .col-actions {
           width: auto;
           text-align: left;
         }
-        
+
         .action-buttons {
           justify-content: flex-start;
         }
@@ -623,13 +629,11 @@ th.col-actions {
     --color-border: #000000;
     --color-text-primary: #000000;
   }
-  
+
   .modern-table {
     border: 2px solid var(--color-border);
   }
 }
-
-
 
 /* =========================
    MODAL — override de Bootstrap
@@ -696,7 +700,8 @@ th.col-actions {
     }
 
     &:focus-visible {
-      outline: 2px solid var(--color-border-focus);
+      /*  era var(--color-border-focus) INDEFINIDO → ahora primario */
+      outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
   }
@@ -732,8 +737,9 @@ th.col-actions {
       padding: 0.625rem 0.75rem;
       border-radius: var(--radius-sm);
       background: var(--color-warning-light);
-      border: 1px solid color-mix(in srgb, var(--color-warning), white 55%);
-      color: color-mix(in srgb, var(--color-warning), black 35%);
+      /*  borde y texto derivados del warning → legibles en ambos temas */
+      border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
+      color: var(--color-warning);
       font-size: 0.8125rem;
       line-height: 1.4;
 
@@ -771,7 +777,8 @@ th.col-actions {
               box-shadow var(--transition-fast);
 
   &:focus-visible {
-    outline: 2px solid var(--color-border-focus);
+    /*  era var(--color-border-focus) INDEFINIDO */
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
@@ -791,14 +798,15 @@ th.col-actions {
     }
   }
 
+  /*  FIX LÓGICO: danger ahora oscurece el rojo, NO se vuelve verde */
   &--danger {
     background: var(--color-danger);
-    color: #fff;
+    color: #ffffff;
 
     &:hover:not(:disabled) {
-      background: var(--color-success);
+      background: color-mix(in srgb, var(--color-danger) 85%, #000);
       transform: translateY(-1px);
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--color-danger) 35%, transparent);
     }
 
     &:active:not(:disabled) {
@@ -815,38 +823,9 @@ th.col-actions {
     animation: spin 0.7s linear infinite;
   }
 }
- 
 
 /* =========================
    ANIMACIONES
-========================= */
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateX(120%) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-@keyframes toastProgress {
-  from { transform: scaleX(1); }
-  to   { transform: scaleX(0); }
-}
-
-/* Responsive */
-@media (max-width: 480px) {
-  .toast-container {
-    top: 0.75rem;
-    right: 0.75rem;
-    left: 0.75rem;
-    max-width: none;
-  }
-}
-/* =========================
-   Animaciones
 ========================= */
 @keyframes modalIn {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
@@ -864,7 +843,7 @@ th.col-actions {
 }
 
 /* =========================
-   Responsive
+   Responsive modal
 ========================= */
 @media (max-width: 480px) {
   .modal {

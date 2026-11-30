@@ -131,7 +131,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       console.log(
-        '⚠️ Access token vencido o inválido',
+        ' Access token vencido o inválido',
       );
 
       /*
