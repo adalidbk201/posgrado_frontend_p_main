@@ -375,7 +375,7 @@
 
 .login-button:active:not(:disabled) { transform: translateY(0); }
 
-/* ⭐ FIX: disabled gris neutro, NO azul lavado */
+/*  FIX: disabled gris neutro, NO azul lavado */
 .login-button:disabled {
   background: var(--color-surface-hover);
   color: var(--color-text-muted);

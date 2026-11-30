@@ -3,12 +3,12 @@
 ========================= */
 
 :host {
-  /* ⭐ Aliases válidos (nombre local distinto del global) */
+  /*  Aliases válidos (nombre local distinto del global) */
   --color-background: var(--color-background-secondary); // fondo de thead/hover
   --color-primary-hover: var(--color-primary-dark);
   --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
 
-  /* ⭐ Colores semánticos locales (no existen en el global) */
+  /*  Colores semánticos locales (no existen en el global) */
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
@@ -180,7 +180,7 @@ html[data-theme='dark'] :host {
     outline: none;
     border-color: var(--color-primary);
     background: var(--color-surface);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent); // ⭐ era rgba(37,99,235,0.1)
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent); //  era rgba(37,99,235,0.1)
   }
 }
 
@@ -411,7 +411,7 @@ html[data-theme='dark'] :host {
   }
   
   &.btn-edit {
-    background: color-mix(in srgb, var(--color-warning) 12%, transparent); // ⭐ era rgba(245,158,11,0.1)
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent); //  era rgba(245,158,11,0.1)
     color: var(--color-warning);
 
     &:hover {
@@ -422,7 +422,7 @@ html[data-theme='dark'] :host {
   }
   
   &.btn-delete {
-    background: color-mix(in srgb, var(--color-danger) 12%, transparent); // ⭐ era rgba(239,68,68,0.1)
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent); //  era rgba(239,68,68,0.1)
     color: var(--color-danger);
 
     &:hover {

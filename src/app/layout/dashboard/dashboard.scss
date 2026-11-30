@@ -4,7 +4,7 @@
 :host {
   display: block;
 
-  /* ⭐ Variables específicas del dashboard (no existen en el global) */
+  /*  Variables específicas del dashboard (no existen en el global) */
   --sidebar-width: 280px;
   --header-height: 72px;
 
@@ -400,6 +400,7 @@
 }
 
 .breadcrumb {
+ background: transparent;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -414,7 +415,7 @@
 
   span {
     font-size: 13px;
-    color: var(--color-text-muted);
+    color: var(--color-text-primary);
     font-weight: 400;
   }
 }
