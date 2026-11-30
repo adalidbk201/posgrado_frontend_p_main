@@ -15,7 +15,7 @@
     </div>
     
     <!-- Botón comentado pero listo para activar -->
-    <!--
+    <!--     
     <button type="button" class="btn-primary" (click)="crearRol()">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <line x1="12" y1="5" x2="12" y2="19"/>
@@ -76,12 +76,14 @@
               <td class="col-number">
                 <span class="row-number">{{ idx + 1 }}</span>
               </td>
-              <td>
-                <div class="cell-role">
-                  <span class="role-badge" [class]="'role-' + getRoleClass(rol.rol)">
-                    {{ rol.rol }}
-                  </span>
-                </div>
+              <td class="cell-role" data-label="Rol">
+                <span class="role-badge" [class.role-admin]="getRoleClass(rol.rol) === 'role-admin'"
+                      [class.role-operador]="getRoleClass(rol.rol) === 'role-operador'"
+                      [class.role-gestor]="getRoleClass(rol.rol) === 'role-gestor'"
+                      [class.role-control]="getRoleClass(rol.rol) === 'role-control'"
+                      [class.role-estudiante]="getRoleClass(rol.rol) === 'role-estudiante'">
+                  {{ rol.rol }}
+                </span>
               </td>
               <td>
                 <div class="cell-name">

@@ -1,40 +1,49 @@
 /* =========================
    VARIABLES
 ========================= */
+/* =========================
+   VARIABLES (usan el sistema global de temas)
+========================= */
 :host {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  
+  /* Heredan de _themes.scss → cambian solos con el tema */
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-dark);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
   --color-success: #10b981;
-  --color-success-light: #d1fae5;
   --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
   --color-danger: #ef4444;
-  --color-danger-light: #fee2e2;
   --color-info: #3b82f6;
-  --color-info-light: #dbeafe;
   --color-purple: #8b5cf6;
-  --color-purple-light: #ede9fe;
-  
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  
+  --color-teal: #14b8a6;
+
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+
+  --color-background: var(--color-background-secondary);
+  --color-surface: var(--color-surface);
+  --color-border: var(--color-border);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Ajustes para modo oscuro: los colores pastel se vuelven tintes sobre oscuro */
+html[data-theme='dark'] :host {
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+  --color-purple: #a78bfa;
+  --color-teal: #2dd4bf;
 }
 
 /* =========================
@@ -296,6 +305,7 @@
 }
 
 /* CELDA ROL */
+/* CELDA ROL — badges por tipo */
 .cell-role {
   .role-badge {
     display: inline-flex;
@@ -307,30 +317,59 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     white-space: nowrap;
-    
+
+    /*  Patrón: fondo = tinte del color al 12%, texto = color sólido.
+       Funciona en ambos temas porque el tinte se mezcla con el fondo. */
     &.role-admin {
-      background: var(--color-danger-light);
+      background: color-mix(in srgb, var(--color-danger) 12%, transparent);
       color: var(--color-danger);
+      border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
     }
-    
+
     &.role-estudiante {
-      background: var(--color-info-light);
+      background: color-mix(in srgb, var(--color-info) 12%, transparent);
       color: var(--color-info);
+      border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
     }
-    
-    &.role-profesor {
-      background: var(--color-success-light);
+
+    /*  NUEVO: Operador de Credenciales → ámbar (transaccional) */
+    &.role-operador {
+      background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+      color: var(--color-warning);
+      border: 1px solid color-mix(in srgb, var(--color-warning) 25%, transparent);
+    }
+
+    /*  NUEVO: Gestor de Titulación → teal (certificación académica) */
+    &.role-gestor {
+      background: color-mix(in srgb, var(--color-teal) 12%, transparent);
+      color: var(--color-teal);
+      border: 1px solid color-mix(in srgb, var(--color-teal) 25%, transparent);
+    }
+
+    /*  NUEVO: Control de Asistencia → verde (presencia/success) */
+    &.role-control {
+      background: color-mix(in srgb, var(--color-success) 12%, transparent);
       color: var(--color-success);
+      border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
     }
-    
+
+    /* Reservas para futuros roles */
+    &.role-profesor {
+      background: color-mix(in srgb, var(--color-success) 12%, transparent);
+      color: var(--color-success);
+      border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
+    }
+
     &.role-coordinador {
-      background: var(--color-purple-light);
+      background: color-mix(in srgb, var(--color-purple) 12%, transparent);
       color: var(--color-purple);
+      border: 1px solid color-mix(in srgb, var(--color-purple) 25%, transparent);
     }
-    
+
     &.role-default {
-      background: var(--color-background);
+      background: color-mix(in srgb, var(--color-text-muted) 12%, transparent);
       color: var(--color-text-secondary);
+      border: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
     }
   }
 }

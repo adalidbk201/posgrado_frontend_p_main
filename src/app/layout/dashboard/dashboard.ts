@@ -6,6 +6,7 @@ import { UsuariosService } from '../../features/usuarios/services/usuarios.servi
 import { PerfilResponse } from '../../features/usuarios/models/usuario.interface';
 import { environment } from '../../../environment/environment';
 import { ToastGlobal } from '../../components/toast-global/toast-global';
+import { ThemeService } from '../../core/services/theme.service';
 interface ItemMenu {
   label: string;
   ruta: string;
@@ -27,6 +28,16 @@ interface CategoriaMenu {
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit {
+  readonly themeService = inject(ThemeService);
+  // =========================
+  // TEMA
+  // =========================
+  toggleTheme(): void {
+    this.themeService.toggle();
+  }
+
+
+  
   ngOnInit(): void {
     this.cargarPerfil();
   }

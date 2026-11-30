@@ -61,7 +61,7 @@ export class ListaRoles {
     // ordena por fecha_creacion descendente (más reciente primero)
     // [...base] crea una copia para no mutar el array del signal original
     return [...base].sort((a, b) =>
-      new Date(b.id).getTime() - new Date(a.id).getTime()
+      new Date(a.id).getTime() - new Date(b.id).getTime()
     );
 
   });
@@ -132,12 +132,22 @@ export class ListaRoles {
 
 
   // Método para asignar clase CSS según el tipo de rol
+  /** Mapea el nombre del rol (tal como viene de la API) a la clase CSS del badge. */
   getRoleClass(rol: string): string {
-    const roleMap: { [key: string]: string } = {
-      'ADMINISTRADOR': 'admin',
-      'ESTUDIANTE': 'estudiante',
+    const normalizado = rol.trim().toUpperCase();
+
+    const mapa: Record<string, string> = {
+      'ADMINISTRADOR':              'role-admin',
+      'ESTUDIANTE':                 'role-estudiante',
+      'OPERADOR DE CREDENCIALES':   'role-operador',
+      'GESTOR DE TITULACIÓN':       'role-gestor',
+      'GESTOR DE TTULACIÓN':        'role-gestor',   //  tolera el typo de la BD
+      'CONTROL DE ASISTENCIA':      'role-control',
+      'PROFESOR':                   'role-profesor',
+      'COORDINADOR':                'role-coordinador',
     };
-    return roleMap[rol?.toUpperCase()] || 'default';
+
+    return mapa[normalizado] ?? 'role-default';
   }
 
   

@@ -404,6 +404,7 @@
   background: var(--color-surface);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 0 32px;
   border-bottom: 1px solid var(--color-border);
   position: sticky;
@@ -641,6 +642,58 @@
     span {
       font-size: 11px;
     }
+  }
+}
+/* =========================================================
+   BOTÓN TEMA
+   ========================================================= */
+
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+  padding: 0;
+
+  /* Mismo lenguaje visual que el botón Ingresar:
+     cuadrado redondeado en lugar de círculo */
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+
+  cursor: pointer;
+
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    transform: rotate(15deg);
+  }
+
+  &:active {
+    transform: rotate(15deg) scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
