@@ -27,7 +27,8 @@
 .dashboard {
   display: flex;
   min-height: 100vh;
-  background: var(--color-background-secondary);
+  // background: var(--color-background-secondary);
+  background: color-mix(in srgb, var(--color-background) 70%, transparent);
 }
 
 /* =========================
@@ -36,7 +37,8 @@
 .sidebar {
   width: var(--sidebar-width);
   min-height: 100vh;
-  background: var(--color-surface);
+  // background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
   color: var(--color-text-primary);
   display: flex;
   flex-direction: column;
