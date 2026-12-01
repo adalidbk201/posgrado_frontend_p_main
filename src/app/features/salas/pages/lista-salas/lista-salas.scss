@@ -1,40 +1,39 @@
 /* =========================
-   VARIABLES
+   VARIABLES (solo las LOCALES; las globales se heredan de _themes.scss)
 ========================= */
 :host {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  
+  /*  Colores semánticos locales */
   --color-success: #10b981;
-  --color-success-light: #d1fae5;
   --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
-  --color-danger: #ef4444;
-  --color-danger-light: #fee2e2;
-  --color-info: #3b82f6;
-  --color-info-light: #dbeafe;
-  --color-purple: #8b5cf6;
-  --color-purple-light: #ede9fe;
-  
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
-  
+  --color-danger:  #ef4444;
+  --color-info:    #3b82f6;
+  --color-orange:  #ea580c;   /*  naranja del desactivar, antes hardcodeado */
+
+  /*  Tintes derivados del tema (no hex fijos) */
+  --color-success-light: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-warning-light: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-danger-light:  color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --color-info-light:    color-mix(in srgb, var(--color-info) 12%, transparent);
+  --color-orange-light:  color-mix(in srgb, var(--color-orange) 12%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /*  NO redefinir: --color-primary, --color-primary-dark, --color-surface,
+     --color-background, --color-border, --color-text-*, --shadow-*. */
+}
+
+html[data-theme='dark'] :host {
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger:  #f87171;
+  --color-info:    #60a5fa;
+  --color-orange:  #fb923c;   /*  naranja claro para contraste sobre oscuro */
 }
 
 /* =========================
@@ -48,14 +47,8 @@
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* =========================
@@ -83,7 +76,7 @@
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.5px;
-  
+
   .title-icon {
     color: var(--color-primary);
   }
@@ -105,7 +98,7 @@
   gap: 8px;
   padding: 12px 20px;
   background: var(--color-primary);
-  color: white;
+  color: #ffffff;
   border: none;
   border-radius: var(--radius-md);
   font-size: 14px;
@@ -113,17 +106,15 @@
   cursor: pointer;
   transition: all var(--transition-fast);
   box-shadow: var(--shadow-sm);
-  
+
   &:hover {
-    background: var(--color-primary-hover);
+    background: var(--color-primary-dark);   /*  era --color-primary-hover fijo */
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
   }
-  
-  &:active {
-    transform: translateY(0);
-  }
-  
+
+  &:active { transform: translateY(0); }
+
   &:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
@@ -172,16 +163,15 @@
   color: var(--color-text-primary);
   background: var(--color-background);
   transition: all var(--transition-fast);
-  
-  &::placeholder {
-    color: var(--color-text-muted);
-  }
-  
+
+  &::placeholder { color: var(--color-text-muted); }
+
   &:focus {
     outline: none;
     border-color: var(--color-primary);
     background: var(--color-surface);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    /*  era rgba(37,99,235,0.1) */
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
 }
 
@@ -197,7 +187,7 @@
   padding: 4px;
   border-radius: var(--radius-sm);
   transition: all var(--transition-fast);
-  
+
   &:hover {
     color: var(--color-text-primary);
     background: var(--color-background);
@@ -231,11 +221,11 @@
 .modern-table {
   width: 100%;
   border-collapse: collapse;
-  
+
   thead {
     background: var(--color-background);
     border-bottom: 2px solid var(--color-border);
-    
+
     th {
       padding: 14px 20px;
       text-align: left;
@@ -247,20 +237,16 @@
       white-space: nowrap;
     }
   }
-  
+
   tbody {
     .table-row {
       border-bottom: 1px solid var(--color-border);
       transition: background var(--transition-fast);
-      
-      &:last-child {
-        border-bottom: none;
-      }
-      
-      &:hover {
-        background: var(--color-background);
-      }
-      
+
+      &:last-child { border-bottom: none; }
+
+      &:hover { background: var(--color-background); }
+
       td {
         padding: 16px 20px;
         font-size: 14px;
@@ -275,7 +261,7 @@
 .col-number {
   width: 60px;
   text-align: center;
-  
+
   .row-number {
     display: inline-flex;
     align-items: center;
@@ -291,12 +277,15 @@
 }
 
 .col-actions {
-   width: 184px; /*  AUMENTADO de 120px a 160px */
+  width: 184px;
   text-align: center !important;
-  white-space: nowrap; /*  Evita que los botones se rompan */
+  white-space: nowrap;
   padding-right: 16px !important;
 }
-/* CELDA ESTADO */
+
+/* =========================
+   CELDA ESTADO
+========================= */
 .cell-status {
   .status-badge {
     display: inline-flex;
@@ -307,26 +296,28 @@
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
-    
+
     .status-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
     }
-    
+
     &.status-active {
       background: var(--color-success-light);
       color: var(--color-success);
-      
+      border: 1px solid color-mix(in srgb, var(--color-success) 25%, transparent);
+
       .status-dot {
         animation: pulse-green 2s infinite;
       }
     }
-    
+
     &.status-inactive {
       background: var(--color-background);
       color: var(--color-text-muted);
+      border: 1px solid var(--color-border);
     }
   }
 }
@@ -336,24 +327,28 @@
   50% { opacity: 0.5; }
 }
 
-/* CELDA NOMBRE */
+/* =========================
+   CELDA NOMBRE
+========================= */
 .cell-name {
   display: flex;
   align-items: center;
   gap: 12px;
-  
+
   .name-icon {
     color: var(--color-primary);
     flex-shrink: 0;
   }
-  
+
   .name-text {
     font-weight: 600;
     color: var(--color-text-primary);
   }
 }
 
-/* CELDA NIVELES */
+/* =========================
+   CELDA NIVELES
+========================= */
 .cell-niveles {
   max-width: 350px;
 }
@@ -371,16 +366,17 @@
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
+  /*  era --color-info-light hex + rgba(59,130,246,0.2) → todo color-mix */
   background: var(--color-info-light);
   color: var(--color-info);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-info) 25%, transparent);
   white-space: nowrap;
   max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
   transition: all var(--transition-fast);
   cursor: default;
-  
+
   &:hover {
     transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
@@ -393,105 +389,18 @@
   font-style: italic;
 }
 
-/* BOTONES DE ACCIÓN */
-.action-buttons {
-  display: flex;
-  gap: 3px !important;                /* gap ajustado para que quepan los 4 */
-  justify-content: flex-end;
-  align-items: center;
-  flex-wrap: nowrap;    /* Evita que los botones salten de línea */
-}
-
-.btn-icon {
-  width: 32px !important;             /*  34 → 32 para ganar espacio */
-  height: 32px !important;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-  flex-shrink: 0;          /*  evita que se encojan */
-
-  &:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-
-  /* Editar - Ámbar */
-  &.btn-edit {
-    background: rgba(245, 158, 11, 0.12);
-    color: var(--color-warning);
-    &:hover {
-      background: var(--color-warning);
-      color: #fff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
-    }
-    &:active { transform: translateY(0); }
-  }
-
-  /* Activar - Verde */
-  &.btn-activate {
-    background: rgba(16, 185, 129, 0.12);
-    color: var(--color-success);
-    &:hover {
-      background: var(--color-success);
-      color: #fff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
-    }
-    &:active { transform: translateY(0); }
-  }
-
-  /* Desactivar - Naranja */
-  &.btn-deactivate {
-    background: rgba(234, 88, 12, 0.12);
-    color: #ea580c;
-    &:hover {
-      background: #ea580c;
-      color: #fff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(234, 88, 12, 0.3);
-    }
-    &:active { transform: translateY(0); }
-  }
-
-  /* Resetear - Azul info (NUEVO) */
-  &.btn-reset {
-    background: rgba(59, 130, 246, 0.12);
-    color: var(--color-info);
-    &:hover {
-      background: var(--color-info);
-      color: #fff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
-    }
-    &:active { transform: translateY(0); }
-  }
-
-  /* Eliminar - Rojo */
-  &.btn-delete {
-    background: rgba(239, 68, 68, 0.12);
-    color: var(--color-danger);
-    &:hover {
-      background: var(--color-danger);
-      color: #fff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
-    }
-    &:active { transform: translateY(0); }
-  }
-}
-/* =========================
-   BOTONES DE ACCIÓN - EXTENDIDO
-========================= */
+/* =========================================================
+   BOTONES DE ACCIÓN —  UNIFICADOS (antes había 2 bloques duplicados)
+   5 variantes: edit / activate / deactivate / reset / delete
+   (activate y deactivate son mutuamente excluyentes → máx. 4 visibles)
+   4 × 34px + 3 × 8px = 160px < 184px ✓
+   ========================================================= */
 .action-buttons {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 
 .btn-icon {
@@ -505,104 +414,112 @@
   justify-content: center;
   transition: all var(--transition-fast);
   position: relative;
-  
+  flex-shrink: 0;
+
   &:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
-  
-  // Editar - Ámbar
+
+  /* Editar - Ámbar */
   &.btn-edit {
-    background: rgba(245, 158, 11, 0.12);
+    background: var(--color-warning-light);
     color: var(--color-warning);
-    
+
     &:hover {
       background: var(--color-warning);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-warning) 35%, transparent);
     }
-    
-    &:active {
-      transform: translateY(0);
-    }
+
+    &:active { transform: translateY(0); }
   }
-  
-  // Activar - Verde (success)
+
+  /* Activar - Verde */
   &.btn-activate {
-    background: rgba(16, 185, 129, 0.12);
+    background: var(--color-success-light);
     color: var(--color-success);
-    
+
     &:hover {
       background: var(--color-success);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-success) 35%, transparent);
     }
-    
-    &:active {
-      transform: translateY(0);
-    }
+
+    &:active { transform: translateY(0); }
   }
-  
-  // Desactivar - Naranja (warning)
+
+  /* Desactivar - Naranja */
   &.btn-deactivate {
-    background: rgba(249, 115, 22, 0.12);
-    color: #ea580c;
-    
+    background: var(--color-orange-light);
+    color: var(--color-orange);
+
     &:hover {
-      background: #ea580c;
-      color: white;
+      background: var(--color-orange);
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(234, 88, 12, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-orange) 35%, transparent);
     }
-    
-    &:active {
-      transform: translateY(0);
-    }
+
+    &:active { transform: translateY(0); }
   }
-  
-  // Eliminar - Rojo (danger)
+
+  /* Resetear - Azul info */
+  &.btn-reset {
+    background: var(--color-info-light);
+    color: var(--color-info);
+
+    &:hover {
+      background: var(--color-info);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-info) 35%, transparent);
+    }
+
+    &:active { transform: translateY(0); }
+  }
+
+  /* Eliminar - Rojo */
   &.btn-delete {
-    background: rgba(239, 68, 68, 0.12);
+    background: var(--color-danger-light);
     color: var(--color-danger);
-    
+
     &:hover {
       background: var(--color-danger);
-      color: white;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 4px 8px rgba(239, 68, 68, 0.3);
+      box-shadow: 0 4px 8px color-mix(in srgb, var(--color-danger) 35%, transparent);
     }
-    
-    &:active {
-      transform: translateY(0);
-    }
+
+    &:active { transform: translateY(0); }
   }
-}
 
-// Tooltip personalizado al hacer hover
-.btn-icon::after {
-  content: attr(title);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  background: var(--color-text-primary);
-  color: white;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 11px;
-  font-weight: 500;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: all var(--transition-fast);
-  z-index: 10;
-}
+  /* Tooltip personalizado */
+  &::after {
+    content: attr(title);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    background: var(--color-text-primary);
+    color: var(--color-surface);   /*  era white: en dark = blanco sobre blanco */
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all var(--transition-fast);
+    z-index: 10;
+  }
 
-.btn-icon:hover::after {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  &:hover::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 /* =========================
@@ -638,9 +555,6 @@
   max-width: 400px;
 }
 
-
-
-
 /* =========================
    MODAL — override de Bootstrap
 ========================= */
@@ -656,7 +570,6 @@
     animation: modalIn var(--transition-base) both;
   }
 
-  /* ---------- Header ---------- */
   .modal-header {
     display: flex;
     align-items: center;
@@ -706,12 +619,12 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--color-border-focus);
+      /*  era var(--color-border-focus) INDEFINIDO en este :host */
+      outline: 2px solid var(--color-primary);
       outline-offset: 2px;
     }
   }
 
-  /* ---------- Body ---------- */
   .modal-body {
     padding: 1.25rem;
 
@@ -741,9 +654,11 @@
       gap: 0.5rem;
       padding: 0.625rem 0.75rem;
       border-radius: var(--radius-sm);
+      /*  patrón estándar: tinte + borde derivado + color directo
+         (antes: color-mix(warning, white 55%) → pálido ilegible en dark) */
       background: var(--color-warning-light);
-      border: 1px solid color-mix(in srgb, var(--color-warning), white 55%);
-      color: color-mix(in srgb, var(--color-warning), black 35%);
+      border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
+      color: var(--color-warning);
       font-size: 0.8125rem;
       line-height: 1.4;
 
@@ -751,7 +666,6 @@
     }
   }
 
-  /* ---------- Footer ---------- */
   .modal-footer {
     display: flex;
     justify-content: flex-end;
@@ -781,7 +695,7 @@
               box-shadow var(--transition-fast);
 
   &:focus-visible {
-    outline: 2px solid var(--color-border-focus);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
@@ -801,14 +715,15 @@
     }
   }
 
+  /*  FIX LÓGICO: danger oscurece el rojo, NO se vuelve verde */
   &--danger {
     background: var(--color-danger);
-    color: #fff;
+    color: #ffffff;
 
     &:hover:not(:disabled) {
-      background: var(--color-success);
+      background: color-mix(in srgb, var(--color-danger) 85%, #000);
       transform: translateY(-1px);
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--color-danger) 35%, transparent);
     }
 
     &:active:not(:disabled) {
@@ -826,6 +741,15 @@
   }
 }
 
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* =========================
    RESPONSIVE
 ========================= */
@@ -834,42 +758,34 @@
     flex-direction: column;
     align-items: stretch;
   }
-  
-  .page-title {
-    font-size: 24px;
-  }
-  
+
+  .page-title { font-size: 24px; }
+
   .action-bar {
     flex-direction: column;
     align-items: stretch;
   }
-  
-  .search-container {
-    max-width: 100%;
-  }
-  
-  .results-info {
-    justify-content: center;
-  }
-  
+
+  .search-container { max-width: 100%; }
+
+  .results-info { justify-content: center; }
+
   .modern-table {
-    thead {
-      display: none;
-    }
-    
+    thead { display: none; }
+
     tbody {
       .table-row {
         display: flex;
         flex-direction: column;
         padding: 16px;
         gap: 12px;
-        
+
         td {
           padding: 0;
           display: flex;
           justify-content: space-between;
           align-items: center;
-          
+
           &::before {
             content: attr(data-label);
             font-weight: 600;
@@ -878,19 +794,20 @@
             text-transform: uppercase;
           }
         }
-        
+
         .col-number,
         .col-actions {
           width: auto;
           text-align: left;
         }
-        
+
         .action-buttons {
-          flex-wrap: wrap; /*  Permitir wrap solo en móvil */
+          flex-wrap: wrap;   /* Permitir wrap solo en móvil */
           gap: 8px;
         }
+
         .btn-icon {
-          width: 36px; /*  Ligeramente más grandes en móvil para mejor touch */
+          width: 36px;       /* Ligeramente más grandes en móvil para mejor touch */
           height: 36px;
         }
       }
@@ -913,8 +830,13 @@
     --color-border: #000000;
     --color-text-primary: #000000;
   }
-  
+
   .modern-table {
     border: 2px solid var(--color-border);
+  }
+
+  .nivel-badge,
+  .status-badge {
+    border-width: 2px;
   }
 }

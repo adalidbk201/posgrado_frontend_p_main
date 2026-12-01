@@ -1,37 +1,36 @@
 /* =========================
-   VARIABLES
+   VARIABLES (solo las LOCALES; las globales se heredan de _themes.scss)
 ========================= */
 :host {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  
+  /*  Colores semánticos locales */
   --color-success: #10b981;
-  --color-success-light: #d1fae5;
   --color-warning: #f59e0b;
-  --color-warning-light: #fef3c7;
   --color-danger: #ef4444;
-  --color-danger-light: #fee2e2;
   --color-info: #3b82f6;
-  --color-info-light: #dbeafe;
-  
-  --color-text-primary: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #94a3b8;
-  
-  --color-background: #f8fafc;
-  --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-focus: #2563eb;
-  
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-  
+
+  /*  Tintes derivados del tema (no hex fijos) */
+  --color-success-light: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-warning-light: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-danger-light: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --color-info-light: color-mix(in srgb, var(--color-info) 12%, transparent);
+  --color-primary-light: color-mix(in srgb, var(--color-primary) 10%, transparent);
+
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  
+
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /*  NO redefinir: --color-primary, --color-primary-dark, --color-surface,
+     --color-background, --color-border, --color-text-*, --shadow-*.
+     Vienen de _themes.scss y cambian solos con el tema. */
+}
+
+html[data-theme='dark'] :host {
+  --color-success: #34d399;   /*  también aclara el ícono de título/sección */
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
 }
 
 /* =========================
@@ -70,8 +69,9 @@
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.5px;
-  
-  .title-icon { color: var(--color-success); } /* Verde para representar asistencia */
+
+  /*  Verde para representar asistencia (semántica correcta, tema-reactiva) */
+  .title-icon { color: var(--color-success); }
 }
 
 .form-subtitle {
@@ -106,6 +106,7 @@
   border-bottom: 2px solid var(--color-border);
 }
 
+/*  Ícono de sección verde (asistencia) */
 .section-icon { color: var(--color-success); flex-shrink: 0; }
 
 .section-title {
@@ -122,7 +123,7 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 20px;
-  
+
   &--two-columns {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -132,7 +133,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  
+
   &--full { grid-column: 1 / -1; }
 }
 
@@ -143,7 +144,7 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--color-text-primary);
-  
+
   .label-icon { color: var(--color-text-muted); flex-shrink: 0; }
   .required { color: var(--color-danger); font-weight: 700; margin-left: 2px; }
 }
@@ -161,27 +162,30 @@
   background: var(--color-surface);
   transition: all var(--transition-fast);
   font-family: inherit;
-  
+
   &::placeholder { color: var(--color-text-muted); }
   &:hover { border-color: var(--color-text-muted); }
-  
+
   &:focus {
     outline: none;
-    border-color: var(--color-border-focus);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    border-color: var(--color-primary);   /*  era --color-border-focus fijo */
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
   }
-  
+
   &-error {
     border-color: var(--color-danger);
-    &:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1); }
+    &:focus {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 12%, transparent);
+    }
   }
-  
+
   &--search { padding-left: 42px; }
 }
 
 .form-select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  /*  %2394a3b8 = --color-text-muted (mismo valor en ambos temas) → siempre visible */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
   cursor: pointer;
@@ -190,7 +194,7 @@
 .search-wrapper {
   position: relative;
   margin-bottom: 12px;
-  
+
   .search-icon-input {
     position: absolute;
     left: 14px;
@@ -227,7 +231,7 @@
   font-size: 12px;
   font-weight: 500;
   border-left: 3px solid var(--color-danger);
-  
+
   &--small { padding: 4px 8px; font-size: 12px; }
 }
 
@@ -245,12 +249,12 @@
   font-weight: 600;
   cursor: pointer;
   transition: all var(--transition-fast);
-  
+
   &:hover:not(:disabled) {
-    background: var(--color-primary-light);
+    background: var(--color-primary-light);   /*  ahora color-mix del tema */
     transform: translateY(-1px);
   }
-  
+
   &:disabled { opacity: 0.6; cursor: not-allowed; }
   .loading-spinner { animation: spin 1s linear infinite; }
 }
@@ -281,21 +285,21 @@
   cursor: pointer;
   transition: all var(--transition-fast);
   font-family: inherit;
-  
+
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 
 .btn-primary {
   background: var(--color-primary);
-  color: white;
+  color: #ffffff;
   box-shadow: var(--shadow-sm);
-  
+
   &:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    background: var(--color-primary-dark);   /*  era --color-primary-hover fijo */
     transform: translateY(-1px);
     box-shadow: var(--shadow-md);
   }
-  
+
   &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
@@ -303,17 +307,19 @@
   background: var(--color-background);
   color: var(--color-text-secondary);
   border: 1.5px solid var(--color-border);
-  
+
   &:hover {
     background: var(--color-surface);
     border-color: var(--color-text-muted);
     color: var(--color-text-primary);
   }
 }
-/* ==========================================
-   MODAL DE CONFIRMACIÓN
-========================================== */
 
+/* ==========================================
+   MODAL DE CONFIRMACIÓN (propio, no Bootstrap)
+    Migrado: var(--card-bg/--text-color) INVENTADAS → globales reales;
+      todos los hex/rgba → variables/color-mix del tema
+========================================== */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -325,8 +331,10 @@
 
   padding: 20px;
 
-  background: rgba(0, 0, 0, 0.55);
+  /*  era rgba(0,0,0,0.55) → oscurece el fondo del tema */
+  background: color-mix(in srgb, #000000 55%, transparent);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 
   animation: aparecerOverlay 0.2s ease;
 }
@@ -337,12 +345,14 @@
 
   padding: 30px;
 
-  background: var(--card-bg, #ffffff);
-  color: var(--text-color, #1f2937);
+  /*  var(--card-bg,#fff) y var(--text-color,#1f2937) NO EXISTÍAN → globales reales */
+  background: var(--color-surface);
+  color: var(--color-text-primary);
 
+  border: 1px solid var(--color-border);
   border-radius: 16px;
 
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-xl);
 
   text-align: center;
 
@@ -361,8 +371,9 @@
 
   border-radius: 50%;
 
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.12);
+  /*  era #2563eb + rgba(37,99,235,0.12) → primario del tema */
+  color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
 .modal-contenido h2 {
@@ -370,6 +381,7 @@
 
   font-size: 21px;
   font-weight: 700;
+  color: var(--color-text-primary);   /*  explícito (antes heredaba del inventado) */
 }
 
 .modal-contenido p {
@@ -377,13 +389,15 @@
   line-height: 1.6;
 
   margin-bottom: 14px;
+  color: var(--color-text-secondary);
 }
 
 .modal-advertencia {
   display: block;
 
   font-size: 12px;
-  color: #d97706;
+  /*  era #d97706 hardcodeado → warning del tema (se aclara en dark) */
+  color: var(--color-warning);
 
   margin-bottom: 20px;
 }
@@ -404,53 +418,54 @@
   padding: 11px 18px;
 
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   font-size: 13px;
   font-weight: 600;
 
   cursor: pointer;
-  transition: 0.2s;
+  transition: all var(--transition-fast);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 }
 
 .btn-modal-cancelar {
-  background: #e5e7eb;
-  color: #374151;
+  /*  era #e5e7eb / #374151 / hover #d1d5db → tema-reactivo */
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
 
   &:hover {
-    background: #d1d5db;
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
   }
 }
 
 .btn-modal-confirmar {
-  background: #2563eb;
-  color: white;
+  /*  era #2563eb / hover #1d4ed8 → primario del tema */
+  background: var(--color-primary);
+  color: #ffffff;
 
-  &:hover {
-    background: #1d4ed8;
+  &:hover:not(:disabled) {
+    background: var(--color-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
   }
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 
 @keyframes aparecerOverlay {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes aparecerModal {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* =========================
@@ -460,10 +475,20 @@
   .form-container { padding: 16px; }
   .form-title { font-size: 24px; }
   .form-grid--two-columns { grid-template-columns: 1fr; }
-  
+
   .form-actions {
     flex-direction: column-reverse;
     button { width: 100%; justify-content: center; }
+  }
+
+  .modal-acciones {
+    flex-direction: column-reverse;
+
+    .btn-modal-cancelar,
+    .btn-modal-confirmar {
+      width: 100%;
+      justify-content: center;
+    }
   }
 }
 
@@ -477,4 +502,5 @@
     --color-text-primary: #000000;
   }
   .form-control, .form-select { border-width: 2px; }
+  .modal-confirmacion { border-width: 2px; }
 }
