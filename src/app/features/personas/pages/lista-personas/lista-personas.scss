@@ -204,12 +204,22 @@ html[data-theme='dark'] :host {
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+  overflow-x: auto;
+
+   /* scrollbar coherente con el tema */
+  &::-webkit-scrollbar { height: 8px; }
+  &::-webkit-scrollbar-track { background: var(--color-background); }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-text-muted);
+    border-radius: 4px;
+  }
 }
 
 .modern-table {
   width: 100%;
   border-collapse: collapse;
-
+   /*  ancho mínimo: las columnas no se comprimen; el scroll lo asume el contenedor */
+  min-width: 720px;
   thead {
     background: var(--color-background);
     border-bottom: 2px solid var(--color-border);

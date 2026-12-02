@@ -27,6 +27,7 @@
 .dashboard {
   display: flex;
   min-height: 100vh;
+   min-width: 0;   
   // background: var(--color-background-secondary);
   background: color-mix(in srgb, var(--color-background) 70%, transparent);
 }
@@ -359,6 +360,7 @@
 ========================= */
 .contenido {
   flex: 1;
+  min-width: 0;
   margin-left: var(--sidebar-width);
   min-height: 100vh;
   display: flex;
@@ -479,6 +481,7 @@
 ========================= */
 .contenido-principal {
   flex: 1;
+  min-width: 0; 
   padding: 32px;
   max-width: 1600px;
   margin: 0 auto;
