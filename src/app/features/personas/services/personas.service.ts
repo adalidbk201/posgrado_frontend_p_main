@@ -30,6 +30,28 @@ export class PersonasService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
       );
     }
+    // Listar epersonas con busca y paginacion
+
+    getPersonasBuscar(
+      pagina = 1,
+      limite = 10,
+      buscar = ''
+    ): Observable<RespuestaApi<PaginacionResponse<Persona>>> {
+
+      let params = new HttpParams()
+        .set('pagina', pagina)
+        .set('limite', limite);
+
+      if (buscar.trim()) {
+        params = params.set('buscar', buscar.trim());
+      }
+
+      return this.http.get<RespuestaApi<PaginacionResponse<Persona>>>(
+        this.apiUrl,
+        { params }
+      );
+    }
+
 
     /** OBTENER TITULADO DE PERSONA QUE NO ESTE ASINGADO A UNA BUTACA */
     getPersonasDisponibles(

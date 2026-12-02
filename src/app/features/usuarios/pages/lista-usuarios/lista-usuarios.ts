@@ -7,6 +7,9 @@ import { PersonasService } from '../../../personas/services/personas.service';
 import { Persona } from '../../../personas/models/persona.interface';
 import { ReenviarCorreoActivacionRequest } from '../../models/usuario.request.interface';
 import { ToastService } from '../../../../core/services/toast.service';
+import { Subject, timer, EMPTY } from 'rxjs';
+import { switchMap, tap, catchError, finalize } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   imports: [],
   selector: 'app-lista-usuarios',
@@ -16,139 +19,189 @@ import { ToastService } from '../../../../core/services/toast.service';
 export class ListaUsuarios {
   /** inyectar toas para notificaiones */
    private toast = inject(ToastService);
-  /** LISTAR USUARIOS DESDE PERSONA */
-  // inyectar personasService
-    private readonly personasService = inject(PersonasService);
+ 
   
-    // inyectar Roter para navegacion entre paginas
-    private readonly router = inject(Router);
-  
-    // =========================
-    // Cargar y filtrar
-    // =========================
-  
-    // todas las personas cargadas desde el backend (paginado, acumulativo)
-    readonly personas = signal<Persona[]>([]);
-  
-    // página actual cargada
-    readonly paginaActual = signal(1);
-  
-    // total real de registros que reporta el backend (para saber si hay más páginas)
-    readonly totalBackend = signal(0);
-  
-    // indica si se está trayendo una página adicional
-    readonly cargando = signal(false);
-  
-    // texto del buscador
-    readonly terminoBuscar = signal('');
-  
-  
-    // lista final que se muestra en la tabla, filtrada en el cliente
-    // computed crea un signal derivado - resultado depende de terminoBuscar y personas
-    readonly listPersonas = computed(() => {
-  
-      // obtener el texto buscado, elimina espacios al prinicipio y final- convierte minuscula
-      const termino = this.terminoBuscar().trim().toLowerCase();
-  
-      // si no escribio nada devuelve todas las personas
-      // filter recorre todas las personas y decide cuales deben permanecer
-      const base = !termino
-      ? this.personas()
-      : this.personas().filter(p =>
-          `${p.nombres} ${p.primer_apellido} ${p.segundo_apellido} ${p.nro_documento}`
-            .toLowerCase()
-            .includes(termino) 
-        );
-  
-      
-      // ordena por fecha_creacion descendente (más reciente primero)
-      // [...base] crea una copia para no mutar el array del signal original
-      return [...base].sort((a, b) =>
-        new Date(b.fecha_creacion).getTime() - new Date(a.fecha_creacion).getTime()
-      );
-  
-    });
-  
-    
-  
-    // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-    ejecutarBusqueda(termino: string): void {
-      this.terminoBuscar.set(termino);
-    }
-  
-  
-    // calcula qué número mostrar como total de personas.
-    readonly totalPersonas = computed(() =>
-      this.terminoBuscar().trim() 
-      // si hay texto en buscador
-      ? this.listPersonas().length 
-      // si no hay texto en buscador
-      : this.totalBackend()
-    );
-    
+// ============================================
+// PAGINACIÓN Y BÚSQUEDA GLOBAL
+// ============================================
 
-     // Método para obtener iniciales del avatar
-      getInitials(usuario: string): string {
-        return usuario?.substring(0, 2)?.toUpperCase() || 'US';
-      }
+private readonly personasService = inject(PersonasService);
+private readonly router = inject(Router);
+private readonly usuariosService = inject(UsuariosService);
 
-      // Método para asignar clase CSS según el tipo de rol
-      getRoleClass(rol: string): string {
-        const roleMap: { [key: string]: string } = {
-          'ADMINISTRADOR': 'admin',
-          'ESTUDIANTE': 'estudiante',
+// Registros de la página actual
+readonly personas = signal<Persona[]>([]);
 
-        };
-        return roleMap[rol?.toUpperCase()] || 'default';
-      }
+// Paginación
+readonly paginaActual = signal(1);
+readonly registrosPorPagina = signal(10);
+readonly totalBackend = signal(0);
 
-  
-    constructor() {
-      // cargar la primera pagina
-      this.cargarPersonas(1);
-    }
-  
-    private cargarPersonas(pagina: number): void {
-      // cuando empieza la petiicon -> true 
+// Estado de carga
+readonly cargando = signal(false);
+
+// Término de búsqueda
+readonly terminoBuscar = signal('');
+
+// Lista que se muestra en la tabla
+readonly listPersonas = computed(() => this.personas());
+
+// Total real de usuarios encontrados en el backend
+readonly totalPersonas = computed(() => this.totalBackend());
+
+// Cantidad total de páginas
+readonly totalPaginas = computed(() =>
+  Math.ceil(this.totalBackend() / this.registrosPorPagina())
+);
+
+// Primer registro mostrado
+readonly registroInicial = computed(() => {
+  if (this.totalBackend() === 0) return 0;
+
+  return (
+    (this.paginaActual() - 1) * this.registrosPorPagina() + 1
+  );
+});
+
+// Último registro mostrado
+readonly registroFinal = computed(() =>
+  Math.min(
+    this.paginaActual() * this.registrosPorPagina(),
+    this.totalBackend()
+  )
+);
+
+// Números de páginas visibles
+readonly paginasVisibles = computed(() => {
+  const total = this.totalPaginas();
+  const actual = this.paginaActual();
+
+  if (total === 0) return [];
+
+  const cantidad = Math.min(5, total);
+
+  const inicio = Math.max(
+    1,
+    Math.min(actual - 2, total - cantidad + 1)
+  );
+
+  return Array.from(
+    { length: cantidad },
+    (_, index) => inicio + index
+  );
+});
+
+// Solicitudes de carga
+private readonly solicitudes = new Subject<{
+  pagina: number;
+  buscar: string;
+  debounce: boolean;
+}>();
+
+constructor() {
+  this.solicitudes.pipe(
+    switchMap(({ pagina, buscar, debounce }) => {
+
       this.cargando.set(true);
-  
-      // Solicitar datos a Django-Como getPersonas() devuelve un Observable, necesitas suscribirte:
-      this.personasService.getPersonas(pagina, 100).subscribe({
-  
-        next: (respuesta) => {
-  
-          // obtener personas
-          const nuevas = respuesta.Data.filas;
-  
-          // actualizar señal personas -> Angular te entrega el valor actual mediante: actual
-          this.personas.update(actual => {
-  
-            //          crea un conjunto de los IDs extraidos.
-            const idsExistentes = new Set(actual.map(p => p.id));
-  
-            // De las personas nuevas, quédate solamente con aquellas cuyo ID todavía no existe en personas.
-            const sinDuplicar = nuevas.filter(p => !idsExistentes.has(p.id));
-  
-            // Agregar las nuevas personas
-            return [...actual, ...sinDuplicar];
-          });
-  
-          // Guardar el total real de Django
+
+      return timer(debounce ? 300 : 0).pipe(
+
+        switchMap(() =>
+          this.personasService.getPersonasBuscar(
+            pagina,
+            this.registrosPorPagina(),
+            buscar
+          )
+        ),
+
+        tap(respuesta => {
+          // Reemplazar los registros por los de la página actual
+          this.personas.set(respuesta.Data.filas);
+
+          // Actualizar el total real
           this.totalBackend.set(respuesta.Data.total);
-          // Guardar la página actual
+
+          // Actualizar página actual
           this.paginaActual.set(pagina);
-          // Terminar la carga
+        }),
+
+        catchError(error => {
+          console.error('Error al cargar usuarios:', error);
+          this.toast.error('No se pudieron cargar los usuarios.');
+          return EMPTY;
+        }),
+
+        finalize(() => {
           this.cargando.set(false);
-        },
-        error: () => this.cargando.set(false),
-      });
-    }
-  
-  
-    cargarMasPersonas(): void {
-      this.cargarPersonas(this.paginaActual() + 1);
-    }
-    
+        })
+      );
+    }),
+
+    takeUntilDestroyed()
+  ).subscribe();
+
+  // Cargar primera página
+  this.cargarPersonas(1);
+}
+
+// ============================================
+// CARGAR REGISTROS
+// ============================================
+
+private cargarPersonas(
+  pagina: number,
+  debounce = false
+): void {
+  this.solicitudes.next({
+    pagina,
+    buscar: this.terminoBuscar().trim(),
+    debounce
+  });
+}
+
+// ============================================
+// BÚSQUEDA GLOBAL
+// ============================================
+
+ejecutarBusqueda(termino: string): void {
+  this.terminoBuscar.set(termino);
+  this.cargarPersonas(1, true);
+}
+
+// ============================================
+// NAVEGACIÓN DE PÁGINAS
+// ============================================
+
+paginaAnterior(): void {
+  if (this.paginaActual() > 1 && !this.cargando()) {
+    this.cargarPersonas(this.paginaActual() - 1);
+  }
+}
+
+paginaSiguiente(): void {
+  if (
+    this.paginaActual() < this.totalPaginas() &&
+    !this.cargando()
+  ) {
+    this.cargarPersonas(this.paginaActual() + 1);
+  }
+}
+
+irPagina(pagina: number): void {
+  if (
+    pagina >= 1 &&
+    pagina <= this.totalPaginas() &&
+    pagina !== this.paginaActual() &&
+    !this.cargando()
+  ) {
+    this.cargarPersonas(pagina);
+  }
+}
+
+cambiarTamanoPagina(limite: number): void {
+  this.registrosPorPagina.set(limite);
+  this.cargarPersonas(1);
+}
     
   
     // =========================
@@ -200,9 +253,7 @@ export class ListaUsuarios {
             this.cerrarModal('modalRestaurar');
             
             // recarga desde el inicio para reflejar el borrado
-            this.personas.set([]);
-            this.paginaActual.set(0);
-            this.cargarPersonas(1);
+            this.cargarPersonas(this.paginaActual());
             this.personaEliminarId.set(null);
           },
           error: (err) => {
@@ -220,7 +271,7 @@ export class ListaUsuarios {
 
     // restaurar password
     // inyectar usuariosService
-      private readonly usuariosService=inject(UsuariosService)
+      // private readonly usuariosService=inject(UsuariosService)
 
       restaurarPassword(usuario_id: string): void {
         this.router.navigate(['/dashboard/usuarios/activar', usuario_id]);
@@ -249,9 +300,7 @@ export class ListaUsuarios {
           this.cerrarModal('modalRestaurar');
 
             // recarga desde el inicio para reflejar el borrado
-            this.personas.set([]);
-            this.paginaActual.set(0);
-            this.cargarPersonas(1);
+            this.cargarPersonas(this.paginaActual());
             this.personaEliminarId.set(null);
           },
           error: (err) => {
@@ -289,9 +338,7 @@ export class ListaUsuarios {
         next: () => {
           console.log('Persona eliminada correctamente');
           // recarga desde el inicio para reflejar el borrado
-          this.personas.set([]);
-          this.paginaActual.set(0);
-          this.cargarPersonas(1);
+          this.cargarPersonas(this.paginaActual());
           this.personaEliminarId.set(null);
         },
         error: (error) => {

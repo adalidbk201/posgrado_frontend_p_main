@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environment/environment';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RespuestaApi } from '../../../core/models/respuesta-api.interface';
 import { PaginacionResponse } from '../../../core/models/paginacion-response.interface';
@@ -30,7 +30,23 @@ export class SalasService {
         `${this.url}?pagina=${pagina}&limite=${limite}`
       );
     }
-    
+    /** listar y buscar */
+    getSalasBuscar(
+      pagina = 1,
+      limite = 10,
+      buscar = ''
+    ): Observable<RespuestaApi<PaginacionResponse<Sala>>> {
+
+      const params = new HttpParams()
+        .set('pagina', pagina)
+        .set('limite', limite)
+        .set('buscar', buscar);
+
+      return this.http.get<RespuestaApi<PaginacionResponse<Sala>>>(
+        this.url,
+        { params }
+      );
+    } 
     // obtener una sala por terminos de busqueda
     getSalaBusqueda(termino: string):Observable<RespuestaApi<PaginacionResponse<Sala>>> {
         return this.http.get<RespuestaApi<PaginacionResponse<Sala>>>(`${this.url}?q=${termino}`);

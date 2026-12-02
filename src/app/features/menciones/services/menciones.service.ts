@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, Service } from '@angular/core';
 import { environment } from '../../../../environment/environment';
 import { Observable } from 'rxjs';
@@ -30,6 +30,23 @@ export class MencionesService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
         );
     }
+    /** Listar y buscar */
+    getMencionesBuscar(
+        pagina = 1,
+        limite = 10,
+        buscar = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Mencion>>> {
+
+        const params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite)
+            .set('buscar', buscar);
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Mencion>>>(
+            this.apiUrl,
+            { params }
+        );
+        }
 
     //metodo para buscar personas por termino
     // AHORA

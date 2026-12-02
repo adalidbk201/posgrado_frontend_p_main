@@ -91,9 +91,7 @@
               </td>
               <td>
                 <div class="cell-user">
-                  <div class="user-avatar">
-                    {{ getInitials(persona.usuario) }}
-                  </div>
+                  
                   <div class="user-info">
                     <span class="user-name">{{ persona.usuario }}</span>
                   </div>
@@ -109,13 +107,12 @@
                 </div>
               </td>
               <td>
-                @if (persona.roles && persona.roles.length > 0) {
-                  <span class="role-badge" [class]="'role-' + getRoleClass(persona.roles[0].rol)">
+                 
+                  <span class="role-badge" [class]="'role-'">
                     {{ persona.roles[0].rol }}
                   </span>
-                } @else {
-                  <span class="role-badge role-none">Sin rol</span>
-                }
+           
+                
               </td>
               <td class="col-actions">
                 <div class="action-buttons">
@@ -188,6 +185,90 @@
       </div>
     }
   </div>
+  <!-- PAGINACIÓN -->
+@if (totalPersonas() > 0) {
+  <div class="pagination-container">
+
+    <div class="pagination-info">
+      Mostrando
+      <strong>{{ registroInicial() }}</strong>
+      -
+      <strong>{{ registroFinal() }}</strong>
+      de
+      <strong>{{ totalPersonas() }}</strong>
+      usuarios
+    </div>
+
+    <div class="pagination-controls">
+
+      <!-- REGISTROS POR PÁGINA -->
+      <div class="pagination-size">
+        <label for="usuariosPorPagina">
+          Mostrar:
+        </label>
+
+        <select
+          id="usuariosPorPagina"
+          #limite
+          [value]="registrosPorPagina()"
+          (change)="cambiarTamanoPagina(+limite.value)"
+          [disabled]="cargando()">
+
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+
+        </select>
+      </div>
+
+      <!-- BOTÓN ANTERIOR -->
+      <button
+        type="button"
+        class="pagination-btn"
+        (click)="paginaAnterior()"
+        [disabled]="paginaActual() === 1 || cargando()"
+        aria-label="Página anterior">
+
+        <svg width="16" height="16" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+
+      </button>
+
+      <!-- NÚMEROS DE PÁGINA -->
+      @for (pagina of paginasVisibles(); track pagina) {
+        <button
+          type="button"
+          class="pagination-btn"
+          [class.active]="paginaActual() === pagina"
+          [disabled]="cargando()"
+          (click)="irPagina(pagina)">
+
+          {{ pagina }}
+
+        </button>
+      }
+
+      <!-- BOTÓN SIGUIENTE -->
+      <button
+        type="button"
+        class="pagination-btn"
+        (click)="paginaSiguiente()"
+        [disabled]="paginaActual() === totalPaginas() || cargando()"
+        aria-label="Página siguiente">
+
+        <svg width="16" height="16" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+
+      </button>
+
+    </div>
+  </div>
+}
 
 </section>
 

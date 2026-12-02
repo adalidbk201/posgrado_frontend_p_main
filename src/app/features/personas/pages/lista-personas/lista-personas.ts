@@ -1,8 +1,12 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, timer, EMPTY } from 'rxjs';
+import { switchMap, tap, catchError, finalize } from 'rxjs/operators';
+
 import { PersonasService } from '../../services/personas.service';
 import { Persona } from '../../models/persona.interface';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 
 @Component({
   imports: [],
@@ -11,148 +15,282 @@ import { Router } from '@angular/router';
   templateUrl: './lista-personas.html',
 })
 export class ListaPersonas {
-  // inyectar personasService
-  private readonly personasService = inject(PersonasService);
 
-  // inyectar Roter para navegacion entre paginas
+  // =========================
+  // INYECCIONES
+  // =========================
+
+  private readonly personasService = inject(PersonasService);
   private readonly router = inject(Router);
 
   // =========================
-  // Cargar y filtrar
+  // CLASES VISUALES
   // =========================
 
-  // todas las personas cargadas desde el backend (paginado, acumulativo)
-  readonly personas = signal<Persona[]>([]);
-
-  // página actual cargada
-  readonly paginaActual = signal(1);
-
-  // total real de registros que reporta el backend (para saber si hay más páginas)
-  readonly totalBackend = signal(0);
-
-  // indica si se está trayendo una página adicional
-  readonly cargando = signal(false);
-
-  // texto del buscador
-  readonly terminoBuscar = signal('');
-
-  // Método para obtener iniciales del avatar
   getInitials(nombres: string, apellido: string): string {
     const nombre = nombres?.charAt(0)?.toUpperCase() || '';
     const apell = apellido?.charAt(0)?.toUpperCase() || '';
+
     return `${nombre}${apell}`;
   }
 
-  
-  // lista final que se muestra en la tabla, filtrada en el cliente
-  // computed crea un signal derivado - resultado depende de terminoBuscar y personas
-  readonly listPersonas = computed(() => {
+  // =========================
+  // PAGINACIÓN
+  // =========================
 
-    // obtener el texto buscado, elimina espacios al prinicipio y final- convierte minuscula
-    const termino = this.terminoBuscar().trim().toLowerCase();
+  // Personas de la página actual
+  readonly personas = signal<Persona[]>([]);
 
-    // si no escribio nada devuelve todas las personas
-    // filter recorre todas las personas y decide cuales deben permanecer
-    const base = !termino
-    ? this.personas()
-    : this.personas().filter(p =>
-        `${p.nombres} ${p.primer_apellido} ${p.segundo_apellido} ${p.nro_documento}`
-          .toLowerCase()
-          .includes(termino) 
-      );
+  readonly paginaActual = signal(1);
 
-    
-    // ordena por fecha_creacion descendente (más reciente primero)
-    // [...base] crea una copia para no mutar el array del signal original
-    return [...base].sort((a, b) =>
-      new Date(b.fecha_creacion).getTime() - new Date(a.fecha_creacion).getTime()
-    );
+  readonly registrosPorPagina = signal(10);
 
-  });
+  // Total real de registros devueltos por Django
+  readonly totalBackend = signal(0);
 
-  
+  readonly cargando = signal(false);
 
-  // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-  ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
-  }
+  readonly terminoBuscar = signal('');
 
-
-  // calcula qué número mostrar como total de personas.
-  readonly totalPersonas = computed(() =>
-    this.terminoBuscar().trim() 
-    // si hay texto en buscador
-    ? this.listPersonas().length 
-    // si no hay texto en buscador
-    : this.totalBackend()
+  readonly totalPaginas = computed(() =>
+    Math.ceil(
+      this.totalBackend() / this.registrosPorPagina()
+    )
   );
 
+  // Máximo 5 números de página visibles
+  readonly paginasVisibles = computed(() => {
+
+    const total = this.totalPaginas();
+    const actual = this.paginaActual();
+
+    const maxVisible = 5;
+
+    let inicio = Math.max(1, actual - 2);
+
+    let fin = Math.min(
+      total,
+      inicio + maxVisible - 1
+    );
+
+    inicio = Math.max(
+      1,
+      fin - maxVisible + 1
+    );
+
+    return Array.from(
+      { length: fin - inicio + 1 },
+      (_, index) => inicio + index
+    );
+  });
+
+  // Primer registro mostrado
+  readonly registroInicial = computed(() => {
+
+    if (this.totalBackend() === 0) return 0;
+
+    return (
+      (this.paginaActual() - 1) *
+      this.registrosPorPagina()
+    ) + 1;
+  });
+
+  // Último registro mostrado
+  readonly registroFinal = computed(() =>
+    Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalBackend()
+    )
+  );
+
+  // =========================
+  // BÚSQUEDA GLOBAL
+  // =========================
+
+  // Django ya devuelve los registros filtrados
+  readonly listPersonas = computed(() =>
+    this.personas()
+  );
+
+  readonly totalPersonas = computed(() =>
+    this.totalBackend()
+  );
+
+  // =========================
+  // CONTROL DE PETICIONES
+  // =========================
+
+  private readonly solicitudes = new Subject<{
+    pagina: number;
+    buscar: string;
+    debounce: boolean;
+  }>();
 
   constructor() {
-    // cargar la primera pagina
+
+    this.solicitudes.pipe(
+
+      switchMap(({ pagina, buscar, debounce }) => {
+
+        this.cargando.set(true);
+
+        return timer(debounce ? 300 : 0).pipe(
+
+          switchMap(() =>
+            this.personasService.getPersonasBuscar(
+              pagina,
+              this.registrosPorPagina(),
+              buscar
+            )
+          ),
+
+          tap(respuesta => {
+
+            // Reemplazar los registros de la página anterior
+            this.personas.set(respuesta.Data.filas);
+
+            // Total de resultados encontrados
+            this.totalBackend.set(respuesta.Data.total);
+
+            this.paginaActual.set(pagina);
+          }),
+
+          catchError(error => {
+
+            console.error(
+              'Error al cargar personas:',
+              error
+            );
+
+            return EMPTY;
+          }),
+
+          finalize(() => {
+            this.cargando.set(false);
+          })
+
+        );
+
+      }),
+
+      takeUntilDestroyed()
+
+    ).subscribe();
+
+    // Primera carga
     this.cargarPersonas(1);
   }
 
-  private cargarPersonas(pagina: number): void {
-    // cuando empieza la petiicon -> true 
-    this.cargando.set(true);
+  // =========================
+  // CARGAR PERSONAS
+  // =========================
 
-    // Solicitar datos a Django-Como getPersonas() devuelve un Observable, necesitas suscribirte:
-    this.personasService.getPersonas(pagina, 100).subscribe({
+  private cargarPersonas(
+    pagina: number,
+    debounce = false
+  ): void {
 
-      next: (respuesta) => {
-
-        // obtener personas
-        const nuevas = respuesta.Data.filas;
-
-        // actualizar señal personas -> Angular te entrega el valor actual mediante: actual
-        this.personas.update(actual => {
-
-          //          crea un conjunto de los IDs extraidos.
-          const idsExistentes = new Set(actual.map(p => p.id));
-
-          // De las personas nuevas, quédate solamente con aquellas cuyo ID todavía no existe en personas.
-          const sinDuplicar = nuevas.filter(p => !idsExistentes.has(p.id));
-
-          // Agregar las nuevas personas
-          return [...actual, ...sinDuplicar];
-        });
-
-        // Guardar el total real de Django
-        this.totalBackend.set(respuesta.Data.total);
-        // Guardar la página actual
-        this.paginaActual.set(pagina);
-        // Terminar la carga
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
+    this.solicitudes.next({
+      pagina,
+      buscar: this.terminoBuscar().trim(),
+      debounce
     });
   }
 
+  // =========================
+  // BUSCADOR
+  // =========================
 
-  cargarMasPersonas(): void {
-    this.cargarPersonas(this.paginaActual() + 1);
+  ejecutarBusqueda(termino: string): void {
+
+    this.terminoBuscar.set(termino);
+
+    // Buscar desde la primera página
+    this.cargarPersonas(1, true);
   }
 
-  
+  // =========================
+  // NAVEGACIÓN DE PÁGINAS
+  // =========================
+
+  paginaAnterior(): void {
+
+    if (
+      this.paginaActual() > 1 &&
+      !this.cargando()
+    ) {
+      this.cargarPersonas(
+        this.paginaActual() - 1
+      );
+    }
+  }
+
+  paginaSiguiente(): void {
+
+    if (
+      this.paginaActual() < this.totalPaginas() &&
+      !this.cargando()
+    ) {
+      this.cargarPersonas(
+        this.paginaActual() + 1
+      );
+    }
+  }
+
+  irPagina(pagina: number): void {
+
+    if (
+      pagina >= 1 &&
+      pagina <= this.totalPaginas() &&
+      pagina !== this.paginaActual() &&
+      !this.cargando()
+    ) {
+      this.cargarPersonas(pagina);
+    }
+  }
+
+  cambiarTamanoPagina(event: Event): void {
+
+    const select = event.target as HTMLSelectElement;
+
+    const nuevoTamano = Number(select.value);
+
+    if (![10, 25, 50, 100].includes(nuevoTamano)) {
+      return;
+    }
+
+    this.registrosPorPagina.set(nuevoTamano);
+
+    this.cargarPersonas(1);
+  }
 
   // =========================
-  // NAVEGACIÓN Y ELIMINACIÓN —  
+  // NAVEGACIÓN
   // =========================
 
   crearPersona(): void {
-    this.router.navigate(['/dashboard/personas/crear']);
+    this.router.navigate([
+      '/dashboard/personas/crear'
+    ]);
   }
 
   editarPersona(id: string): void {
-    this.router.navigate(['/dashboard/personas/editar', id]);
+    this.router.navigate([
+      '/dashboard/personas/editar',
+      id
+    ]);
   }
 
   volverPersona(): void {
-    this.router.navigate(['/dashboard/personas']);
+    this.router.navigate([
+      '/dashboard/personas'
+    ]);
   }
 
-  /** Eliminar persona */
+  // =========================
+  // ELIMINACIÓN
+  // =========================
+
   readonly personaEliminarId = signal<string | null>(null);
 
   seleccionarPersonaEliminar(id: string): void {
@@ -160,21 +298,50 @@ export class ListaPersonas {
   }
 
   confirmarEliminacion(): void {
+
     const id = this.personaEliminarId();
-    if (!id) return;
+
+    if (!id || this.cargando()) return;
 
     this.personasService.eliminarPersona(id).subscribe({
+
       next: () => {
+
         console.log('Persona eliminada correctamente');
-        // recarga desde el inicio para reflejar el borrado
-        this.personas.set([]);
-        this.paginaActual.set(0);
-        this.cargarPersonas(1);
+
+        const nuevoTotal = Math.max(
+          0,
+          this.totalBackend() - 1
+        );
+
+        const ultimaPagina = Math.max(
+          1,
+          Math.ceil(
+            nuevoTotal / this.registrosPorPagina()
+          )
+        );
+
+        const paginaDestino = Math.min(
+          this.paginaActual(),
+          ultimaPagina
+        );
+
         this.personaEliminarId.set(null);
+
+        // Recargar respetando la búsqueda actual
+        this.cargarPersonas(paginaDestino);
       },
-      error: (error) => {
-        console.error('Error al eliminar la persona:', error);
-      },
+
+      error: error => {
+
+        console.error(
+          'Error al eliminar la persona:',
+          error
+        );
+
+      }
+
     });
   }
+
 }

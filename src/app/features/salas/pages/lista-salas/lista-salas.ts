@@ -1,142 +1,206 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { EMPTY, Subject, switchMap, timer } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
 import { SalasService } from '../../services/salas.service';
 import { Sala } from '../../models/sala.interface';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { ToastService } from '../../../../core/services/toast.service';
-
+import { map } from 'rxjs';
 @Component({
   imports: [],
   selector: 'app-lista-salas',
   styleUrl: './lista-salas.scss',
   templateUrl: './lista-salas.html',
 })
-export class ListaSalas { 
-  /** inyectar toas para notificaiones */
-   private toast = inject(ToastService);
-  // inyectar salasService
-  private readonly salasService = inject(SalasService);
+export class ListaSalas {
 
-  // inyectar Roter para navegacion entre paginas
+  private readonly toast = inject(ToastService);
+  private readonly salasService = inject(SalasService);
   private readonly router = inject(Router);
 
   // =========================
-  // Cargar y filtrar
+  // PAGINACIÓN Y BÚSQUEDA
   // =========================
 
-  // todas las salas cargadas desde el backend (paginado, acumulativo)
+  /** Registros de la página actual */
   readonly salas = signal<Sala[]>([]);
 
-  // página actual cargada
+  /** Página que se está mostrando */
   readonly paginaActual = signal(1);
 
-  // total real de registros que reporta el backend (para saber si hay más páginas)
+  /** Total de registros devuelto por Django */
   readonly totalBackend = signal(0);
 
-  // indica si se está trayendo una página adicional
+  /** Cantidad de registros por página */
+  readonly registrosPorPagina = signal(10);
+
+  /** Estado de carga */
   readonly cargando = signal(false);
 
-  // texto del buscador
+  /** Texto del buscador */
   readonly terminoBuscar = signal('');
 
-
-  // lista final que se muestra en la tabla, filtrada en el cliente
-  // computed crea un signal derivado - resultado depende de terminoBuscar y salas
-  readonly listSalas = computed(() => {
-
-    // obtener el texto buscado, elimina espacios al prinicipio y final- convierte minuscula
-    const termino = this.terminoBuscar().trim().toLowerCase();
-
-    // si no escribio nada devuelve todas las salas
-    // filter recorre todas las salas y decide cuales deben permanecer
-    const base = !termino
-    ? this.salas()
-    : this.salas().filter(s =>
-
-      // construye un texto con los datos de la sala para buscar por cualquiera de esos datos
-      `${s.nombre_sala} ${s.estado} ${s.niveles.map(n => n.nombre_nivel).join(' ')}`
-        // convierte los datos en minuscula
-        .toLowerCase()
-        // true si encontro el termino , false si no encontro el termino
-        .includes(termino)
-    );
-
-    // ordena por fecha_creacion descendente (más reciente primero)
-    // [...base] crea una copia para no mutar el array del signal original
-    return [...base].sort((a, b) =>
-      new Date(b.nombre_sala).getTime() - new Date(a.nombre_sala).getTime()
-    );
-
-  });
-
-  
-
-  // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-  ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
-  }
-
-
-  // calcula qué número mostrar como total de salas.
-  readonly totalSalas = computed(() =>
-    this.terminoBuscar().trim() 
-    // si hay texto en buscador
-    ? this.listSalas().length 
-    // si no hay texto en buscador
-    : this.totalBackend()
+  /** Total de páginas */
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.totalBackend() / this.registrosPorPagina())
   );
 
+  /** Primer registro mostrado */
+  readonly registroInicial = computed(() =>
+    this.totalBackend() === 0
+      ? 0
+      : (this.paginaActual() - 1) * this.registrosPorPagina() + 1
+  );
+
+  /** Último registro mostrado */
+  readonly registroFinal = computed(() =>
+    Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalBackend()
+    )
+  );
+
+  /** Números de página visibles */
+  readonly paginasVisibles = computed(() => {
+    const total = this.totalPaginas();
+    const actual = this.paginaActual();
+
+    const inicio = Math.max(1, actual - 2);
+    const fin = Math.min(total, inicio + 4);
+    const inicioAjustado = Math.max(1, fin - 4);
+
+    return Array.from(
+      { length: fin - inicioAjustado + 1 },
+      (_, i) => inicioAjustado + i
+    );
+  });
+
+  /** Lista que utiliza la tabla */
+  readonly listSalas = computed(() => this.salas());
+
+  /** Total de salas encontradas */
+  readonly totalSalas = computed(() => this.totalBackend());
+
+  /**
+   * Subject que controla las solicitudes de búsqueda y paginación.
+   * switchMap cancela solicitudes anteriores cuando llega una nueva.
+   */
+  private readonly solicitudes$ = new Subject<{
+    pagina: number;
+    buscar: string;
+    espera: number;
+  }>();
 
   constructor() {
-    // cargar la primera pagina
+    this.solicitudes$
+      .pipe(
+        switchMap(({ pagina, buscar, espera }) =>
+          timer(espera).pipe(
+            switchMap(() =>
+              this.salasService.getSalasBuscar(
+                pagina,
+                this.registrosPorPagina(),
+                buscar
+              ).pipe(
+                map(respuesta => ({
+                  respuesta,
+                  paginaSolicitada: pagina
+                }))
+              )
+            ),
+            catchError((err) => {
+              console.error('Error al cargar las salas:', err);
+              this.toast.error('No se pudieron cargar las salas.');
+              this.cargando.set(false);
+              return EMPTY;
+            })
+          )
+        ),
+        takeUntilDestroyed()
+      )
+      .subscribe(({ respuesta, paginaSolicitada }) => {
+
+        this.salas.set(respuesta.Data.filas);
+
+        this.totalBackend.set(respuesta.Data.total);
+
+        // Actualizar con la página que realmente se solicitó
+        const totalPaginas = Math.ceil(
+          respuesta.Data.total / this.registrosPorPagina()
+        );
+
+        this.paginaActual.set(
+          totalPaginas > 0
+            ? Math.min(paginaSolicitada, totalPaginas)
+            : 1
+        );
+
+        this.cargando.set(false);
+      });
+
+    // Cargar la primera página
     this.cargarSalas(1);
   }
 
-  private cargarSalas(pagina: number): void {
-    // cuando empieza la petiicon -> true 
+  /**
+   * Solicita una página al backend.
+   * espera = 300 para búsquedas y 0 para paginación normal.
+   */
+  private cargarSalas(pagina: number, espera = 0): void {
     this.cargando.set(true);
 
-    // Solicitar datos a Django-Como getSalas() devuelve un Observable, necesitas suscribirte:
-    this.salasService.getSalas(pagina, 100).subscribe({
-
-      next: (respuesta) => {
-
-        // obtener salas
-        const nuevas = respuesta.Data.filas;
-
-        // actualizar señal salas -> Angular te entrega el valor actual mediante: actual
-        this.salas.update(actual => {
-
-          //          crea un conjunto de los IDs extraidos.
-          const idsExistentes = new Set(actual.map(p => p.id));
-
-          // De las salas nuevas, quédate solamente con aquellas cuyo ID todavía no existe en salas.
-          const sinDuplicar = nuevas.filter(p => !idsExistentes.has(p.id));
-
-          // Agregar las nuevas salas
-          return [...actual, ...sinDuplicar];
-        });
-
-        // Guardar el total real de Django
-        this.totalBackend.set(respuesta.Data.total);
-        // Guardar la página actual
-        this.paginaActual.set(pagina);
-        // Terminar la carga
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
+    this.solicitudes$.next({
+      pagina,
+      buscar: this.terminoBuscar().trim(),
+      espera,
     });
   }
 
-
-  cargarMasSalas(): void {
-    this.cargarSalas(this.paginaActual() + 1);
+  /** Ejecutar búsqueda global en Django */
+  ejecutarBusqueda(termino: string): void {
+    this.terminoBuscar.set(termino);
+    this.cargarSalas(1, 300);
   }
 
-  
+  /** Cambiar a una página específica */
+  irPagina(pagina: number): void {
+    if (
+      pagina < 1 ||
+      pagina > this.totalPaginas() ||
+      pagina === this.paginaActual() ||
+      this.cargando()
+    ) {
+      return;
+    }
+
+    this.cargarSalas(pagina);
+  }
+
+  /** Página anterior */
+  paginaAnterior(): void {
+    this.irPagina(this.paginaActual() - 1);
+  }
+
+  /** Página siguiente */
+  paginaSiguiente(): void {
+    this.irPagina(this.paginaActual() + 1);
+  }
+
+  /** Cambiar cantidad de registros por página */
+  cambiarTamanoPagina(limite: number | string): void {
+    this.registrosPorPagina.set(Number(limite));
+    this.cargarSalas(1);
+  }
+
+  /** Recargar la página actual después de una operación */
+  private recargarSalas(): void {
+    this.cargarSalas(this.paginaActual());
+  }
 
   // =========================
-  // NAVEGACIÓN Y ELIMINACIÓN —  
+  // NAVEGACIÓN
   // =========================
 
   crearSala(): void {
@@ -147,8 +211,10 @@ export class ListaSalas {
     this.router.navigate(['/dashboard/salas/editar', id, nombre_sala]);
   }
 
+  // =========================
+  // ELIMINAR SALA
+  // =========================
 
-  /** Eliminar sala */
   readonly salaEliminarId = signal<string | null>(null);
 
   seleccionarSalaEliminar(id: string): void {
@@ -161,28 +227,22 @@ export class ListaSalas {
 
     this.salasService.eliminarSala(id).subscribe({
       next: () => {
-        console.log('Sala eliminada correctamente');
-          //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Sala eliminada correctamente.');
-          this.cerrarModal('modalRestaurar');
-        // recarga desde el inicio para reflejar el borrado
-        this.salas.set([]);
-        this.paginaActual.set(0);
-        this.cargarSalas(1);
+        this.toast.exito('Sala eliminada correctamente.');
+        this.cerrarModal('modalRestaurar');
         this.salaEliminarId.set(null);
+        this.recargarSalas();
       },
       error: (err) => {
         console.error('Error al eliminar la sala:', err);
-        // Extrae el mensaje del backend si existe, sino usa uno por defecto
-            const msg = 'Primero debe resetear la Sala.';
-            
-            this.toast.error(msg);
+        this.toast.error('Primero debe resetear la Sala.');
       },
     });
   }
 
-  
-  /** Resetear sala */
+  // =========================
+  // RESETEAR SALA
+  // =========================
+
   readonly salaResetearId = signal<string | null>(null);
 
   seleccionarSalaResetear(id: string): void {
@@ -195,37 +255,26 @@ export class ListaSalas {
 
     this.salasService.resetearSala(id).subscribe({
       next: () => {
-        console.log('Sala Reseteada correctamente');
-          //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Sala Reseteada correctamente.');
-          this.cerrarModal('modalRestaurar');
-        // recarga desde el inicio para reflejar el borrado
-        this.salas.set([]);
-        this.paginaActual.set(0);
-        this.cargarSalas(1);
+        this.toast.exito('Sala reseteada correctamente.');
+        this.cerrarModal('modalRestaurar');
         this.salaResetearId.set(null);
+        this.recargarSalas();
       },
       error: (err) => {
         console.error('Error al resetear la sala:', err);
-        // Extrae el mensaje del backend si existe, sino usa uno por defecto
-            const msg = 'Primero debe resetear la Sala.';
-            
-            this.toast.error(msg);
+        this.toast.error('No se pudo resetear la sala.');
       },
     });
   }
 
-  /** Activar sala */
+  // =========================
+  // ACTIVAR SALA
+  // =========================
+
   readonly salaActivarId = signal<string | null>(null);
 
   seleccionarSalaActivar(id: string): void {
     this.salaActivarId.set(id);
-  }
-
-  /** Desactivar sala */
-  readonly salaDesactivarId = signal<string | null>(null);
-   seleccionarSalaDesactivar(id: string): void {
-    this.salaDesactivarId.set(id);
   }
 
   confirmarActivar(): void {
@@ -234,27 +283,33 @@ export class ListaSalas {
 
     this.salasService.activarSala(id).subscribe({
       next: () => {
-        console.log('Sala activada correctamente');
-         //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Sala activada correctamente.');
-          this.cerrarModal('modalRestaurar');
-        // recarga desde el inicio para reflejar el borrado
-        this.salas.set([]);
-        this.paginaActual.set(0);
-        this.cargarSalas(1);
+        this.toast.exito('Sala activada correctamente.');
+        this.cerrarModal('modalRestaurar');
         this.salaActivarId.set(null);
+        this.recargarSalas();
       },
       error: (err) => {
         console.error('Error al activar la sala:', err);
-        // Extrae el mensaje del backend si existe, sino usa uno por defecto
-            const msg = err?.error?.Errores.estado
-                    || err?.error?.message 
-                    || err?.message 
-                    || 'Error al activar la sala.';
-            
-            this.toast.error(msg);
+
+        const msg =
+          err?.error?.Errores?.estado ||
+          err?.error?.message ||
+          err?.message ||
+          'Error al activar la sala.';
+
+        this.toast.error(msg);
       },
     });
+  }
+
+  // =========================
+  // DESACTIVAR SALA
+  // =========================
+
+  readonly salaDesactivarId = signal<string | null>(null);
+
+  seleccionarSalaDesactivar(id: string): void {
+    this.salaDesactivarId.set(id);
   }
 
   confirmarDesactivar(): void {
@@ -263,49 +318,42 @@ export class ListaSalas {
 
     this.salasService.desactivarSala(id).subscribe({
       next: () => {
-        console.log('Sala desactivada correctamente');
-         //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Sala desactivada correctamente.');
-          this.cerrarModal('modalRestaurar');
-        // recarga desde el inicio para reflejar el borrado
-        this.salas.set([]);
-        this.paginaActual.set(0);
-        this.cargarSalas(1);
-        this.salaActivarId.set(null);
+        this.toast.exito('Sala desactivada correctamente.');
+        this.cerrarModal('modalRestaurar');
+        this.salaDesactivarId.set(null);
+        this.recargarSalas();
       },
       error: (err) => {
         console.error('Error al desactivar la sala:', err);
-        const msg = err?.error?.Errores.estado
-                    || err?.error?.message 
-                    || err?.message 
-                    || 'Error al desactivar la sala.';
-            
-            this.toast.error(msg);
+
+        const msg =
+          err?.error?.Errores?.estado ||
+          err?.error?.message ||
+          err?.message ||
+          'Error al desactivar la sala.';
+
+        this.toast.error(msg);
       },
     });
   }
 
-   /** Cierra el modal de Bootstrap 4 de forma segura */
+  // =========================
+  // CERRAR MODALES
+  // =========================
+
   cerrarModal(idModal: string): void {
     const modal = document.getElementById(idModal);
     if (!modal) return;
 
-    // 1. Remover clases y atributos que mantienen el modal abierto en Bootstrap 4
     modal.classList.remove('show');
     modal.setAttribute('aria-hidden', 'true');
     modal.style.display = 'none';
 
-    // 2. Limpiar el fondo oscuro (backdrop) si se quedó "pegado"
     const backdrops = document.querySelectorAll('.modal-backdrop');
     backdrops.forEach(backdrop => backdrop.remove());
 
-    // 3. Restaurar el scroll normal del cuerpo de la página
     document.body.classList.remove('modal-open');
     document.body.style.overflow = '';
     document.body.style.paddingRight = '';
   }
-
 }
-
-
-

@@ -1,7 +1,28 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { MencionesService } from '../../services/menciones.service';
+
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal
+} from '@angular/core';
 import { Router } from '@angular/router';
+import { Subject, of, timer } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  switchMap
+} from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { MencionesService } from '../../services/menciones.service';
 import { Mencion } from '../../models/mencion.interface';
+
+interface SolicitudMenciones {
+  pagina: number;
+  buscar: string;
+  debounce: boolean;
+}
 
 @Component({
   selector: 'app-lista-menciones',
@@ -10,195 +31,295 @@ import { Mencion } from '../../models/mencion.interface';
   styleUrl: './lista-menciones.scss',
 })
 export class ListaMenciones {
-  // inyectar mencionesService
-  private readonly mencionesService = inject(MencionesService);
-  // inyectar Roter para navegacion entre paginas
-  private readonly router = inject(Router);
 
-  // Método para determinar si es mención general
+  private readonly mencionesService = inject(MencionesService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // ==========================================
+  // CLASIFICACIÓN VISUAL DE LAS MENCIONES
+  // ==========================================
+
   isGeneralMencion(mencion: string): boolean {
-    return mencion?.toLowerCase().includes('general') || 
-           mencion?.toLowerCase().includes('única') ||
-           mencion?.toLowerCase().includes('unica');
+    const texto = mencion?.toLowerCase() || '';
+
+    return texto.includes('general') ||
+           texto.includes('única') ||
+           texto.includes('unica');
   }
 
-  // Método para obtener tipo de mención (para colores)
   getMencionType(mencion: string): string {
     const mencionLower = mencion?.toLowerCase() || '';
-    
-    if (mencionLower.includes('general') || mencionLower.includes('única')) {
+
+    if (
+      mencionLower.includes('general') ||
+      mencionLower.includes('única')
+    ) {
       return 'general';
     }
-    if (mencionLower.includes('tecnología') || mencionLower.includes('digital') || 
-        mencionLower.includes('inteligencia') || mencionLower.includes('machine learning') ||
-        mencionLower.includes('data science') || mencionLower.includes('web')) {
+
+    if (
+      mencionLower.includes('tecnología') ||
+      mencionLower.includes('digital') ||
+      mencionLower.includes('inteligencia') ||
+      mencionLower.includes('machine learning') ||
+      mencionLower.includes('data science') ||
+      mencionLower.includes('web')
+    ) {
       return 'tech';
     }
-    if (mencionLower.includes('gestión') || mencionLower.includes('administración') ||
-        mencionLower.includes('logística') || mencionLower.includes('negocios')) {
+
+    if (
+      mencionLower.includes('gestión') ||
+      mencionLower.includes('administración') ||
+      mencionLower.includes('logística') ||
+      mencionLower.includes('negocios')
+    ) {
       return 'business';
     }
-    if (mencionLower.includes('ingeniería') || mencionLower.includes('sanitaria')) {
+
+    if (
+      mencionLower.includes('ingeniería') ||
+      mencionLower.includes('sanitaria')
+    ) {
       return 'engineering';
     }
-    if (mencionLower.includes('docencia') || mencionLower.includes('educación') ||
-        mencionLower.includes('curricular')) {
+
+    if (
+      mencionLower.includes('docencia') ||
+      mencionLower.includes('educación') ||
+      mencionLower.includes('curricular')
+    ) {
       return 'education';
     }
-    if (mencionLower.includes('neuromarketing') || mencionLower.includes('marketing')) {
+
+    if (
+      mencionLower.includes('neuromarketing') ||
+      mencionLower.includes('marketing')
+    ) {
       return 'marketing';
     }
-    
+
     return 'default';
   }
 
-  // Método para obtener categoría descriptiva
   getMencionCategory(mencion: string): string {
     const mencionLower = mencion?.toLowerCase() || '';
-    
-    if (mencionLower.includes('tecnología') || mencionLower.includes('digital') || 
-        mencionLower.includes('inteligencia') || mencionLower.includes('machine learning') ||
-        mencionLower.includes('data science') || mencionLower.includes('web')) {
+
+    if (
+      mencionLower.includes('tecnología') ||
+      mencionLower.includes('digital') ||
+      mencionLower.includes('inteligencia') ||
+      mencionLower.includes('machine learning') ||
+      mencionLower.includes('data science') ||
+      mencionLower.includes('web')
+    ) {
       return 'Tecnología';
     }
-    if (mencionLower.includes('gestión') || mencionLower.includes('administración') ||
-        mencionLower.includes('logística') || mencionLower.includes('negocios')) {
+
+    if (
+      mencionLower.includes('gestión') ||
+      mencionLower.includes('administración') ||
+      mencionLower.includes('logística') ||
+      mencionLower.includes('negocios')
+    ) {
       return 'Administración';
     }
-    if (mencionLower.includes('ingeniería') || mencionLower.includes('sanitaria')) {
+
+    if (
+      mencionLower.includes('ingeniería') ||
+      mencionLower.includes('sanitaria')
+    ) {
       return 'Ingeniería';
     }
-    if (mencionLower.includes('docencia') || mencionLower.includes('educación') ||
-        mencionLower.includes('curricular')) {
+
+    if (
+      mencionLower.includes('docencia') ||
+      mencionLower.includes('educación') ||
+      mencionLower.includes('curricular')
+    ) {
       return 'Educación';
     }
-    if (mencionLower.includes('neuromarketing') || mencionLower.includes('marketing')) {
+
+    if (
+      mencionLower.includes('neuromarketing') ||
+      mencionLower.includes('marketing')
+    ) {
       return 'Marketing';
     }
-    
+
     return 'General';
   }
 
+  // ==========================================
+  // PAGINACIÓN Y BÚSQUEDA
+  // ==========================================
 
-  // =========================
-  // Cargar y filtrar
-  // =========================
-
-  // todas las menciones cargadas desde el backend (paginado, acumulativo)
   readonly menciones = signal<Mencion[]>([]);
 
-  // página actual cargada
   readonly paginaActual = signal(1);
 
-  // total real de registros que reporta el backend (para saber si hay más páginas)
+  readonly registrosPorPagina = signal(10);
+
   readonly totalBackend = signal(0);
 
-  // indica si se está trayendo una página adicional
   readonly cargando = signal(false);
 
-  // texto del buscador
   readonly terminoBuscar = signal('');
 
+  // Lista que se muestra directamente en la tabla.
+  readonly listMenciones = computed(() => this.menciones());
 
-  // lista final que se muestra en la tabla, filtrada en el cliente
-  // computed crea un signal derivado - resultado depende de terminoBuscar y menciones
-  readonly listMenciones = computed(() => {
+  // Total de registros devueltos por Django.
+  readonly totalMenciones = computed(() => this.totalBackend());
 
-    // obtener el texto buscado, elimina espacios al prinicipio y final- convierte minuscula
-    const termino = this.terminoBuscar().trim().toLowerCase();
-
-    // si no escribio nada devuelve todas las menciones
-    // filter recorre todas las menciones y decide cuales deben permanecer
-    const base = !termino
-    ? this.menciones()
-    : this.menciones().filter(m =>
-
-      // construye un texto con los datos de la mencion para buscar por cualquiera de esos datos
-      `${m.mencion}`
-        // convierte los datos en minuscula
-        .toLowerCase()
-        // true si encontro el termino , false si no encontro el termino
-        .includes(termino)
-    );
-
-    // ordena por fecha_creacion descendente (más reciente primero)
-    // [...base] crea una copia para no mutar el array del signal original
-    return [...base].sort((a, b) =>
-      new Date(b.id).getTime() - new Date(a.id).getTime()
-    );
-
-
-  });
-
-  
-
-  // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-  ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
-  }
-
-
-  // calcula qué número mostrar como total de menciones.
-  readonly totalMenciones = computed(() =>
-    this.terminoBuscar().trim() 
-    // si hay texto en buscador
-    ? this.listMenciones().length 
-    // si no hay texto en buscador
-    : this.totalBackend()
+  // Cantidad total de páginas.
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.totalBackend() / this.registrosPorPagina())
   );
 
+  // Primer registro mostrado.
+  readonly registroInicial = computed(() =>
+    this.totalBackend() === 0
+      ? 0
+      : (this.paginaActual() - 1) * this.registrosPorPagina() + 1
+  );
+
+  // Último registro mostrado.
+  readonly registroFinal = computed(() =>
+    Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalBackend()
+    )
+  );
+
+  // Números de páginas visibles.
+  readonly paginasVisibles = computed(() => {
+    const total = this.totalPaginas();
+    const actual = this.paginaActual();
+
+    const inicio = Math.max(1, actual - 2);
+    const fin = Math.min(total, inicio + 4);
+
+    const inicioAjustado = Math.max(1, fin - 4);
+
+    return Array.from(
+      { length: fin - inicioAjustado + 1 },
+      (_, index) => inicioAjustado + index
+    );
+  });
+
+  // Solicitudes al backend.
+  private readonly solicitudes$ = new Subject<SolicitudMenciones>();
 
   constructor() {
-    // cargar la primera pagina
+
+    this.solicitudes$
+      .pipe(
+        switchMap(({ pagina, buscar, debounce }) => {
+
+          this.cargando.set(true);
+
+          const espera$ = debounce ? timer(300) : of(0);
+
+          return espera$.pipe(
+            switchMap(() =>
+              this.mencionesService.getMencionesBuscar(
+                pagina,
+                this.registrosPorPagina(),
+                buscar
+              )
+            ),
+            catchError(error => {
+              console.error('Error al cargar menciones:', error);
+              return of(null);
+            }),
+            finalize(() => this.cargando.set(false))
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(respuesta => {
+
+        if (!respuesta) return;
+
+        this.menciones.set(respuesta.Data.filas);
+
+        this.totalBackend.set(respuesta.Data.total);
+
+        this.paginaActual.set(
+          this.paginaActual()
+        );
+      });
+
+    // Primera carga.
     this.cargarMenciones(1);
   }
 
-  private cargarMenciones(pagina: number): void {
-    // cuando empieza la petiicon -> true 
-    this.cargando.set(true);
+  /**
+   * Solicita una página al backend.
+   */
+  cargarMenciones(pagina: number, debounce = false): void {
 
-    // Solicitar datos a Django-Como getPersonas() devuelve un Observable, necesitas suscribirte:
-    this.mencionesService.getMenciones(pagina, 100).subscribe({
-
-      next: (respuesta) => {
-
-        // obtener menciones
-        const nuevas = respuesta.Data.filas;
-
-        // actualizar señal menciones -> Angular te entrega el valor actual mediante: actual
-        this.menciones.update(actual => {
-
-          //          crea un conjunto de los IDs extraidos.
-          const idsExistentes = new Set(actual.map(p => p.id));
-
-          // De las menciones nuevas, quédate solamente con aquellas cuyo ID todavía no existe en menciones.
-          const sinDuplicar = nuevas.filter(p => !idsExistentes.has(p.id));
-
-          // Agregar las nuevas menciones
-          return [...actual, ...sinDuplicar];
-        });
-
-        // Guardar el total real de Django
-        this.totalBackend.set(respuesta.Data.total);
-        // Guardar la página actual
-        this.paginaActual.set(pagina);
-        // Terminar la carga
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
+    this.solicitudes$.next({
+      pagina,
+      buscar: this.terminoBuscar().trim(),
+      debounce
     });
+
+    // Actualizamos la página solicitada.
+    this.paginaActual.set(pagina);
   }
 
+  /**
+   * Ejecuta la búsqueda global con debounce.
+   */
+  ejecutarBusqueda(termino: string): void {
 
-  cargarMasMenciones(): void {
-    this.cargarMenciones(this.paginaActual() + 1);
+    this.terminoBuscar.set(termino);
+
+    // Cada búsqueda comienza desde la primera página.
+    this.cargarMenciones(1, true);
   }
 
-  
+  /**
+   * Cambia la cantidad de registros por página.
+   */
+  cambiarTamanoPagina(tamano: number): void {
 
-  // =========================
-  // NAVEGACIÓN Y ELIMINACIÓN —  
-  // =========================
+    this.registrosPorPagina.set(tamano);
+
+    this.cargarMenciones(1);
+  }
+
+  /**
+   * Navega a una página específica.
+   */
+  irPagina(pagina: number): void {
+
+    if (
+      pagina < 1 ||
+      pagina > this.totalPaginas() ||
+      pagina === this.paginaActual() ||
+      this.cargando()
+    ) {
+      return;
+    }
+
+    this.cargarMenciones(pagina);
+  }
+
+  paginaAnterior(): void {
+    this.irPagina(this.paginaActual() - 1);
+  }
+
+  paginaSiguiente(): void {
+    this.irPagina(this.paginaActual() + 1);
+  }
+
+  // ==========================================
+  // NAVEGACIÓN
+  // ==========================================
 
   crearMencion(): void {
     this.router.navigate(['/dashboard/menciones/crear']);
@@ -208,8 +329,10 @@ export class ListaMenciones {
     this.router.navigate(['/dashboard/menciones/editar', id]);
   }
 
+  // ==========================================
+  // ELIMINACIÓN
+  // ==========================================
 
-  /** Eliminar mencion */
   readonly mencionEliminarId = signal<number | null>(null);
 
   seleccionarMencionEliminar(id: number): void {
@@ -217,21 +340,27 @@ export class ListaMenciones {
   }
 
   confirmarEliminacion(): void {
+
     const id = this.mencionEliminarId();
+
     if (!id) return;
 
     this.mencionesService.eliminarMencion(id).subscribe({
+
       next: () => {
-        console.log('Mencion eliminada correctamente');
-        // recarga desde el inicio para reflejar el borrado
-        this.menciones.set([]);
-        this.paginaActual.set(0);
-        this.cargarMenciones(1);
+
+        console.log('Mención eliminada correctamente');
+
         this.mencionEliminarId.set(null);
+
+        // Recargar la página actual.
+        this.cargarMenciones(this.paginaActual());
       },
-      error: (error) => {
+
+      error: error => {
         console.error('Error al eliminar la mención:', error);
-      },
+      }
+
     });
   }
 }

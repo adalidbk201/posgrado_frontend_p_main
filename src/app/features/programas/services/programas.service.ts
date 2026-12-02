@@ -1,5 +1,5 @@
 import { inject, Injectable, Service } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams  } from '@angular/common/http';
 import { environment } from '../../../../environment/environment';
 import { Observable } from 'rxjs';
 import { PaginacionResponse } from '../../../core/models/paginacion-response.interface';
@@ -29,6 +29,26 @@ export class ProgramasService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
         );
     }
+    // LISTAR PROGRAMAS CON FILTRO DE BÚSQUEDA
+    getProgramasBuscar(
+        pagina = 1,
+        limite = 10,
+        buscar = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Programa>>> {
+
+        let params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite);
+
+        if (buscar.trim()) {
+            params = params.set('buscar', buscar.trim());
+        }
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Programa>>>(
+            this.apiUrl,
+            { params }
+        );
+        }
 
    //metodo para buscar personas por termino
     // AHORA

@@ -73,10 +73,12 @@
           </tr>
         </thead>
         <tbody>
-          @for (persona of listPersonas(); track persona.fecha_creacion; let idx = $index) {
+          @for (persona of listPersonas(); track persona.id; let idx = $index) {
             <tr class="table-row">
               <td class="col-number">
-                <span class="row-number">{{ idx + 1 }}</span>
+                <span class="row-number">
+                  {{ registroInicial() + idx }}
+                </span>
               </td>
               <td>
                 <div class="cell-document">
@@ -177,6 +179,84 @@
       </div>
     }
   </div>
+
+<!-- PAGINACIÓN -->
+@if (totalPersonas() > 0) {
+  <div class="pagination-container">
+
+    <!-- INFORMACIÓN -->
+    <div class="pagination-info">
+      <span>
+        Mostrando
+        <strong>{{ registroInicial() }}</strong>
+        -
+        <strong>{{ registroFinal() }}</strong>
+        de
+        <strong>{{ totalPersonas() }}</strong>
+        registros
+      </span>
+
+      <div class="page-size">
+        <label for="pageSize">Mostrar:</label>
+
+        <select
+          id="pageSize"
+          [value]="registrosPorPagina()"
+          (change)="cambiarTamanoPagina($event)"
+          [disabled]="cargando()">
+
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+
+        </select>
+      </div>
+    </div>
+
+    <!-- BOTONES DE NAVEGACIÓN -->
+    <div class="pagination-controls">
+
+      <button
+        type="button"
+        class="pagination-btn"
+        (click)="paginaAnterior()"
+        [disabled]="paginaActual() === 1 || cargando()"
+        aria-label="Página anterior">
+
+        &lsaquo;
+      </button>
+
+      @for (pagina of paginasVisibles(); track pagina) {
+
+        <button
+          type="button"
+          class="pagination-btn"
+          [class.active]="pagina === paginaActual()"
+          [disabled]="cargando()"
+          (click)="irPagina(pagina)">
+
+          {{ pagina }}
+
+        </button>
+
+      }
+
+      <button
+        type="button"
+        class="pagination-btn"
+        (click)="paginaSiguiente()"
+        [disabled]="paginaActual() >= totalPaginas() || cargando()"
+        aria-label="Página siguiente">
+
+        &rsaquo;
+      </button>
+
+    </div>
+
+  </div>
+}
+
 
 </section>
 

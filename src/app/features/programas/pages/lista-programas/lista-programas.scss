@@ -555,6 +555,124 @@ html[data-theme='dark'] :host {
   }
 }
 
+
+/* =========================
+   PAGINACIÓN
+========================= */
+
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+
+  strong {
+    color: var(--text-primary, #374151);
+    font-weight: 600;
+  }
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-size-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+}
+
+.page-size-select {
+  padding: 7px 10px;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: 7px;
+  background: var(--surface-color, #fff);
+  color: var(--text-primary, #374151);
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+
+  &:focus {
+    border-color: #2563eb;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.page-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 7px;
+  background: var(--surface-color, #fff);
+  color: var(--text-primary, #374151);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled):not(.active) {
+    background: var(--hover-color, #f3f4f6);
+    border-color: #2563eb;
+    color: #2563eb;
+  }
+
+  &.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.page-arrow {
+  min-width: 34px;
+}
+
+@media (max-width: 650px) {
+
+  .pagination-container {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pagination-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .page-size-container {
+    margin-right: auto;
+  }
+
+}
+
+
 /* =========================
    ESTADO VACÍO
 ========================= */
