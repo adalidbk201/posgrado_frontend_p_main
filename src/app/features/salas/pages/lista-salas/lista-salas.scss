@@ -231,7 +231,7 @@ html[data-theme='dark'] :host {
   width: 100%;
   border-collapse: collapse;
    /*  ancho mínimo: las columnas no se comprimen; el scroll lo asume el contenedor */
-  min-width: 720px;
+  // min-width: 720px;
 
   thead {
     background: var(--color-background);

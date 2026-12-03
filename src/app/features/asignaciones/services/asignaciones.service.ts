@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environment/environment';
 import { Observable } from 'rxjs';
@@ -38,6 +38,31 @@ export class AsignacionesService {
         return this.http.get<RespuestaApi<PaginacionResponse<Asignacion>>>(`${this.apiUrl}?q=${encodeURIComponent(termino)}`);
     }
 
+    /** Listar y buscar */
+    getAsignacionesBuscar(
+        pagina = 1,
+        limite = 100,
+        buscar = '',
+        colacion = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Asignacion>>> {
+
+        let params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite);
+
+        if (buscar.trim()) {
+            params = params.set('buscar', buscar.trim());
+        }
+
+        if (colacion) {
+            params = params.set('colacion', colacion);
+        }
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Asignacion>>>(
+            this.apiUrl,
+            { params }
+        );
+        } 
     // =========================
     // GET - POR ID
     getAsignacionPorId(id: string): Observable<RespuestaApi<Asignacion>> {

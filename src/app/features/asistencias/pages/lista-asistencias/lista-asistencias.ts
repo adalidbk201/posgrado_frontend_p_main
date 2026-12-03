@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { ColacionesService } from '../../../colaciones/services/colaciones.service';
 import { Colacion } from '../../../colaciones/models/colacion.interface';
 import { Observable } from 'rxjs';
@@ -7,6 +7,8 @@ import { AsistenciasService } from '../../services/asistencias.service';
 import type { Asistencia } from '../../models/asistencia.interface';
 import { Router } from '@angular/router';
 
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   imports: [],
   selector: 'app-lista-asistencias',
@@ -24,123 +26,130 @@ export class ListaAsistencias {
   // Cargar y filtrar
   // =========================
 
-  // todas las asistencias cargadas desde el backend (paginado, acumulativo)
+  // =========================
+  // ASISTENCIAS Y PAGINACIÓN
+  // =========================
+
+  // Registros de la página actual.
   readonly asistencias = signal<Asistencia[]>([]);
 
-  // página actual cargada
+  // Se conserva este computed para no modificar el HTML existente.
+  readonly listAsistencias = computed(() => this.asistencias());
+
+  // Paginación.
   readonly paginaActual = signal(1);
+  readonly registrosPorPagina = signal(10);
+  readonly totalAsistencias = signal(0);
 
-  // total real de registros que reporta el backend (para saber si hay más páginas)
-  readonly totalBackend = signal(0);
-
-  // indica si se está trayendo una página adicional
+  // Estados.
   readonly cargando = signal(false);
-
-  // texto del buscador
   readonly terminoBuscar = signal('');
 
+  // Control de solicitudes.
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly busquedaSubject = new Subject<string>();
+  private solicitudActual = 0;
 
-  // lista final que se muestra en la tabla, filtrada en el cliente
-  // computed crea un signal derivado - resultado depende de terminoBuscar y roles
-  readonly listAsistencias = computed(() => {
+  // Total de páginas.
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.totalAsistencias() / this.registrosPorPagina())
+  );
 
-  const termino = this.terminoBuscar().trim().toLowerCase();
-  const idColacion = this.colacionSeleccionada();
+  // Primer registro mostrado.
+  readonly registroInicial = computed(() => {
+    if (this.totalAsistencias() === 0) return 0;
 
-  const base = this.asistencias().filter(asistencia => {
-
-    // FILTRO POR COLACIÓN
-    const coincideColacion =
-      !idColacion ||
-      asistencia.asignacion_butaca.colacion?.id === idColacion;
-
-    // DATOS DE LA PERSONA
-    const persona = asistencia.asignacion_butaca.titulado.persona;
-
-    const nombreCompleto = [
-      persona.nombres,
-      persona.primer_apellido,
-      persona.segundo_apellido,
-    ].join(' ');
-
-    // TEXTO PARA BUSCAR
-    const texto = [
-      nombreCompleto,
-      persona.nro_documento,
-      asistencia.asistencia,
-    ].join(' ').toLowerCase();
-
-    const coincideBusqueda =
-      !termino || texto.includes(termino);
-
-    return coincideColacion && coincideBusqueda;
+    return (
+      (this.paginaActual() - 1) * this.registrosPorPagina() + 1
+    );
   });
 
-  return base;
-});
-
+  // Último registro mostrado.
+  readonly registroFinal = computed(() =>
+    Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalAsistencias()
+    )
+  );
   
+ 
 
-  // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-  ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
-  }
-
-
-  // calcula qué número mostrar como total de asistencias.
-  readonly totalAsistencias = computed(() => {
-    const hayFiltros =
-      this.terminoBuscar().trim() !== '' ||
-      this.colacionSeleccionada() !== '';
-
-    return hayFiltros
-      ? this.listAsistencias().length
-      : this.totalBackend();
-  });
+   
 
 
   constructor() {
-    // cargar la primera pagina
-    this.cargarAsistencias(1);
-
+    this.inicializarBusqueda();
     this.cargarColaciones();
   }
 
-  private cargarAsistencias(pagina: number): void {
-    // cuando empieza la peticion -> true 
-    this.cargando.set(true);
+    private inicializarBusqueda(): void {
+    this.busquedaSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(termino => {
 
-    // Solicitar datos a Django-Como getPersonas() devuelve un Observable, necesitas suscribirte:
-    this.asistenciasService.getAsistencias(pagina, 100).subscribe({
+      this.terminoBuscar.set(termino.trim());
+      this.paginaActual.set(1);
 
-      next: (respuesta) => {
-
-        // obtener asistencias
-        const nuevas = respuesta.Data.filas;
-
-        // actualizar señal asistencias -> Angular te entrega el valor actual mediante: actual
-        this.asistencias.update(actual => {
-
-          //          crea un conjunto de los IDs extraidos.
-          const idsExistentes = new Set(actual.map(p => p.id));
-
-          // De los roles nuevos, quédate solamente con aquellas cuyo ID todavía no existe en roles.
-          const sinDuplicar = nuevas.filter(p => !idsExistentes.has(p.id));
-
-          // Agregar las nuevos roles
-          return [...actual, ...sinDuplicar];
-        });
-
-        // Guardar el total real de Django
-        this.totalBackend.set(respuesta.Data.total);
-        // Guardar la página actual
-        this.paginaActual.set(pagina);
-        // Terminar la carga
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
+      if (this.colacionSeleccionada()) {
+        this.cargarAsistencias(1);
+      }
     });
   }
+
+  ejecutarBusqueda(termino: string): void {
+    this.busquedaSubject.next(termino);
+  }
+
+  private cargarAsistencias(pagina: number): void {
+
+  const idColacion = this.colacionSeleccionada();
+
+  if (!idColacion) {
+    this.asistencias.set([]);
+    this.totalAsistencias.set(0);
+    return;
+  }
+
+  const solicitud = ++this.solicitudActual;
+
+  this.cargando.set(true);
+
+  this.asistenciasService.getAsistenciasBuscar(
+    pagina,
+    this.registrosPorPagina(),
+    this.terminoBuscar(),
+    idColacion
+  ).subscribe({
+
+    next: respuesta => {
+
+      // Ignorar respuestas de solicitudes anteriores.
+      if (solicitud !== this.solicitudActual) return;
+
+      this.asistencias.set(respuesta.Data.filas);
+
+      this.totalAsistencias.set(respuesta.Data.total);
+
+      this.paginaActual.set(pagina);
+
+      this.cargando.set(false);
+    },
+
+    error: error => {
+
+      if (solicitud !== this.solicitudActual) return;
+
+      console.error('Error al cargar las asistencias:', error);
+
+      this.asistencias.set([]);
+      this.totalAsistencias.set(0);
+
+      this.cargando.set(false);
+    }
+  });
+}
 
 
   cargarMasAsistencias(): void {
@@ -167,8 +176,44 @@ export class ListaAsistencias {
 
   // CAMBIAR COLACIÓN
   alCambiarColacion(id: string): void {
+
     this.colacionSeleccionada.set(id);
+
+    this.paginaActual.set(1);
+
+    // Invalidar solicitudes anteriores.
+    this.solicitudActual++;
+
+    if (!id) {
+      this.asistencias.set([]);
+      this.totalAsistencias.set(0);
+      this.cargando.set(false);
+      return;
+    }
+
+    this.cargarAsistencias(1);
   }
+  // Metodos de paginacion
+    cambiarPagina(pagina: number): void {
+
+      if (
+        pagina < 1 ||
+        pagina > this.totalPaginas() ||
+        this.cargando()
+      ) {
+        return;
+      }
+
+      this.cargarAsistencias(pagina);
+    }
+
+    paginaAnterior(): void {
+      this.cambiarPagina(this.paginaActual() - 1);
+    }
+
+    paginaSiguiente(): void {
+      this.cambiarPagina(this.paginaActual() + 1);
+    }
 
   getInitials(nombre: string, primerApellido: string, segundoApellido: string): string {
     const iniciales = [

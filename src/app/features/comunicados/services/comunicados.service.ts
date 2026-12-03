@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environment/environment';
 import { Observable } from 'rxjs';
@@ -31,6 +31,23 @@ export class ComunicadosService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
         );
     }
+    /** listar comunicados y búsquedas */
+    getComunicadosBuscar(
+        pagina = 1,
+        limite = 10,
+        buscar = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Comunicado>>> {
+
+        const params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite)
+            .set('buscar', buscar);
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Comunicado>>>(
+            this.apiUrl,
+            { params }
+        );
+        }
 
     //metodo para buscar comunicados por termino
     // AHORA

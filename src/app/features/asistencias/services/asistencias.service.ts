@@ -33,6 +33,31 @@ export class AsistenciasService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
         );
     }
+    /** listar y buscar  */
+    getAsistenciasBuscar(
+        pagina = 1,
+        limite = 10,
+        buscar = '',
+        colacion = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Asistencia>>> {
+
+        let params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite);
+
+        if (buscar.trim()) {
+            params = params.set('buscar', buscar.trim());
+        }
+
+        if (colacion) {
+            params = params.set('colacion', colacion);
+        }
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Asistencia>>>(
+            this.apiUrl,
+            { params }
+        );
+        }
 
     // =========================
         // GET - POR ID

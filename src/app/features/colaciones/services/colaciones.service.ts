@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../../../environment/environment';
 import { Observable } from 'rxjs';
@@ -31,6 +31,26 @@ export class ColacionesService {
         `${this.apiUrl}?pagina=${pagina}&limite=${limite}`
         );
     }
+    /** Listar y Buscar  */
+    getColacionesBuscar(
+        pagina = 1,
+        limite = 10,
+        buscar = ''
+        ): Observable<RespuestaApi<PaginacionResponse<Colacion>>> {
+
+        let params = new HttpParams()
+            .set('pagina', pagina)
+            .set('limite', limite);
+
+        if (buscar.trim()) {
+            params = params.set('buscar', buscar.trim());
+        }
+
+        return this.http.get<RespuestaApi<PaginacionResponse<Colacion>>>(
+            this.apiUrl,
+            { params }
+        );
+        }
 
     //metodo para buscar colaciones por termino
     // AHORA

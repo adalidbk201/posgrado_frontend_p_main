@@ -1,6 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DestroyRef } from '@angular/core'; 
+
 import { AsignacionesService } from '../../services/asignaciones.service';
 import { Asignacion } from '../../models/asignacion.interface';
 
@@ -127,6 +131,9 @@ export class ListaAsignaciones {
 
   alCambiarColacion(id: string): void {
     this.colacionSeleccionada.set(id);
+    // Reiniciar la paginación y consultar la tabla.
+    this.paginaActual.set(1);
+    this.cargarAsignacionesTabla(1);
 
     // Invalidar solicitudes anteriores de colación.
     const solicitudActual = ++this.solicitudColacion;
@@ -232,11 +239,27 @@ export class ListaAsignaciones {
   // ASIGNACIONES
   // =====================================================
 
+  // Fuente de datos del plano.
   readonly asignaciones = signal<Asignacion[]>([]);
+
+  // Fuente de datos de la tabla.
+  readonly asignacionesTabla = signal<Asignacion[]>([]);
+
+  // Paginación de la tabla.
   readonly paginaActual = signal(1);
-  readonly totalBackend = signal(0);
+  readonly registrosPorPagina = signal(10);
+  readonly totalAsignaciones = signal(0);
+
   readonly cargando = signal(false);
   readonly terminoBuscar = signal('');
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  // Control de solicitudes de la tabla.
+  private solicitudTabla = 0;
+
+  // Subject para controlar la búsqueda.
+  private readonly busquedaSubject = new Subject<string>();
 
   readonly listAsignaciones = computed(() => {
     const termino = this.terminoBuscar().trim().toLowerCase();
@@ -272,32 +295,145 @@ export class ListaAsignaciones {
   });
 
   ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
+    this.busquedaSubject.next(termino);
   }
 
-  readonly totalAsignaciones = computed(() => {
-    const hayFiltro =
-      this.terminoBuscar().trim() !== '' ||
-      this.colacionSeleccionada() !== '';
+    private inicializarBusqueda(): void {
 
-    return hayFiltro
-      ? this.listAsignaciones().length
-      : this.totalBackend();
+    this.busquedaSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(termino => {
+
+      this.terminoBuscar.set(termino.trim());
+
+      this.paginaActual.set(1);
+
+      this.cargarAsignacionesTabla(1);
+
+    });
+
+  }
+
+  private cargarAsignacionesTabla(pagina: number): void {
+
+  const solicitudActual = ++this.solicitudTabla;
+
+  this.cargando.set(true);
+
+  this.asignacionesService.getAsignacionesBuscar(
+      pagina,
+      this.registrosPorPagina(),
+      this.terminoBuscar(),
+      this.colacionSeleccionada()
+    ).subscribe({
+
+      next: respuesta => {
+
+        if (solicitudActual !== this.solicitudTabla) return;
+
+        this.asignacionesTabla.set(respuesta.Data.filas);
+
+        this.totalAsignaciones.set(respuesta.Data.total);
+
+        this.paginaActual.set(pagina);
+
+        this.cargando.set(false);
+
+      },
+
+      error: error => {
+
+        if (solicitudActual !== this.solicitudTabla) return;
+
+        console.error('Error al cargar las asignaciones de la tabla:', error);
+
+        this.asignacionesTabla.set([]);
+        this.totalAsignaciones.set(0);
+
+        this.cargando.set(false);
+
+      }
+
+    });
+
+  }
+  
+  readonly totalPaginas = computed(() => {
+
+  return Math.ceil(
+    this.totalAsignaciones() / this.registrosPorPagina()
+  );
+
+});
+
+  /** PAGINACION */
+  readonly registroInicial = computed(() => {
+
+    if (this.totalAsignaciones() === 0) return 0;
+
+    return (
+      (this.paginaActual() - 1) *
+      this.registrosPorPagina()
+    ) + 1;
+
   });
 
-  constructor() {
-    this.cargarAsignaciones(1);
-    this.cargarColaciones();
+  readonly registroFinal = computed(() => {
 
-    // Igual que en ListaButacas: cargar salas con sus niveles.
-    this.cargarSalas(1);
+    return Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalAsignaciones()
+    );
+
+  });
+
+  cambiarPagina(pagina: number): void {
+
+    if (pagina < 1 || pagina > this.totalPaginas()) return;
+
+    this.cargarAsignacionesTabla(pagina);
+
   }
 
+  paginaAnterior(): void {
+    this.cambiarPagina(this.paginaActual() - 1);
+  }
+
+  paginaSiguiente(): void {
+    this.cambiarPagina(this.paginaActual() + 1);
+  } 
+
+
+
+  
+
+  constructor() {
+
+    this.inicializarBusqueda();
+
+    // Cargar tabla.
+    this.cargarAsignacionesTabla(1);
+
+    // Cargar datos del plano.
+    this.cargarAsignaciones(1);
+
+    this.cargarColaciones();
+    this.cargarSalas(1);
+
+  }
+
+  private paginaPlano = 0;
+  private solicitudPlano = 0;
+
   private cargarAsignaciones(pagina: number): void {
-    this.cargando.set(true);
+    const solicitudActual = this.solicitudPlano;
 
     this.asignacionesService.getAsignaciones(pagina, 100).subscribe({
       next: respuesta => {
+        if (solicitudActual !== this.solicitudPlano) return;
+
         const nuevas = respuesta.Data.filas;
 
         this.asignaciones.update(actuales => {
@@ -312,13 +448,10 @@ export class ListaAsignaciones {
           return [...actuales, ...sinDuplicar];
         });
 
-        this.totalBackend.set(respuesta.Data.total);
-        this.paginaActual.set(pagina);
-        this.cargando.set(false);
+        this.paginaPlano = pagina;
       },
       error: error => {
-        console.error('Error al cargar las asignaciones:', error);
-        this.cargando.set(false);
+        console.error('Error al cargar las asignaciones del plano:', error);
       },
     });
   }
@@ -476,6 +609,8 @@ export class ListaAsignaciones {
         this.paginaActual.set(0);
 
         this.cargarAsignaciones(1);
+        this.paginaActual.set(1);
+        this.cargarAsignacionesTabla(1);
 
         this.asignacionEliminarId.set(null);
       },
@@ -515,7 +650,8 @@ export class ListaAsignaciones {
 
         // Recargar asignaciones de la colación seleccionada
         this.cargarAsignaciones(1);
-
+        this.paginaActual.set(1);
+        this.cargarAsignacionesTabla(1);
         // Limpiar identificador temporal
         this.asignacionColacionId.set(null);
 

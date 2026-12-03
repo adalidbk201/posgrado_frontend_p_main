@@ -1,10 +1,15 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+
 import { ComunicadosService } from '../../services/comunicados.service';
 import { Router } from '@angular/router';
 import { Comunicado } from '../../models/comunicado.interface';
 import { LowerCasePipe } from '@angular/common';
 import { environment } from '../../../../../environment/environment';
 import { ToastService } from '../../../../core/services/toast.service';
+
 @Component({
   selector: 'app-lista-comunicados',
   imports: [LowerCasePipe],
@@ -12,131 +17,163 @@ import { ToastService } from '../../../../core/services/toast.service';
   styleUrl: './lista-comunicados.scss',
 })
 export class ListaComunicados {
-   /** inyectar toas para notificaiones */
-   private toast = inject(ToastService);
-  // inyectar comunicadosService
+
+  private toast = inject(ToastService);
   private readonly comunicadosService = inject(ComunicadosService);
-
-  // inyectar Roter para navegacion entre paginas
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // Obtener url foto // api url
-    readonly urlFoto = `${environment.API}/uploads/comunicados/`;
+  readonly urlFoto = `${environment.API}/uploads/comunicados/`;
 
   // =========================
-  // Cargar y filtrar
+  // PAGINACIÓN Y BÚSQUEDA
   // =========================
 
-  // todas los comunicados cargados desde el backend (paginado, acumulativo)
   readonly comunicados = signal<Comunicado[]>([]);
-
-  // página actual cargada
   readonly paginaActual = signal(1);
-
-  // total real de registros que reporta el backend (para saber si hay más páginas)
+  readonly registrosPorPagina = signal(10);
   readonly totalBackend = signal(0);
-
-  // indica si se está trayendo una página adicional
   readonly cargando = signal(false);
-
-  // texto del buscador
   readonly terminoBuscar = signal('');
 
+  private readonly busqueda$ = new Subject<string>();
 
-  // lista final que se muestra en la tabla, filtrada en el cliente
-  // computed crea un signal derivado - resultado depende de terminoBuscar y comunicados
-  readonly listComunicados = computed(() => {
+  // Identifica la última solicitud para evitar que una respuesta
+  // anterior sobrescriba los resultados de una búsqueda más reciente.
+  private solicitudActual = 0;
 
-    // obtener el texto buscado, elimina espacios al prinicipio y final- convierte minuscula
-    const termino = this.terminoBuscar().trim().toLowerCase();
+  // Registros que se muestran en la tabla.
+  // El backend ya devuelve únicamente los registros de la página.
+  readonly listComunicados = computed(() => this.comunicados());
 
-    // si no escribio nada devuelve todas los comunicados
-    // filter recorre todas los comunicados y decide cuales deben permanecer
-    const base = !termino
-    ? this.comunicados()
-    : this.comunicados().filter(c =>
-        `${c.estado_comunicado} ${c.descripcion} ${c.fecha_expiracion}`
-          .toLowerCase()
-          .includes(termino) 
-      );
+  // Total real de registros encontrados en Django.
+  readonly totalComunicados = computed(() => this.totalBackend());
 
-    
-    // ordena por fecha_expiracion descendente (más reciente primero)
-    // [...base] crea una copia para no mutar el array del signal original
-    return [...base].sort((a, b) =>
-      new Date(b.fecha_expiracion).getTime() - new Date(a.fecha_expiracion).getTime()
-    );
-
-  });
-
-  
-
-  // se llama directo desde el (input), sin debounce — el filtro es en memoria, no HTTP
-  ejecutarBusqueda(termino: string): void {
-    this.terminoBuscar.set(termino);
-  }
-
-
-  // calcula qué número mostrar como total de comunicados.
-  readonly totalComunicados = computed(() =>
-    this.terminoBuscar().trim() 
-    // si hay texto en buscador
-    ? this.listComunicados().length 
-    // si no hay texto en buscador
-    : this.totalBackend()
+  // Cantidad total de páginas.
+  readonly totalPaginas = computed(() =>
+    Math.ceil(this.totalBackend() / this.registrosPorPagina())
   );
 
+  // Número del primer registro mostrado.
+  readonly registroInicial = computed(() =>
+    this.totalBackend() === 0
+      ? 0
+      : (this.paginaActual() - 1) * this.registrosPorPagina() + 1
+  );
+
+  // Número del último registro mostrado.
+  readonly registroFinal = computed(() =>
+    Math.min(
+      this.paginaActual() * this.registrosPorPagina(),
+      this.totalBackend()
+    )
+  );
 
   constructor() {
-    // cargar la primera pagina
+
+    // Aplicar debounce a la búsqueda.
+    this.busqueda$
+      .pipe(
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(termino => {
+        this.cargarComunicados(1, termino);
+      });
+
+    // Cargar la primera página.
+    this.cargarComunicados(1, '');
+  }
+
+  /**
+   * Ejecutar búsqueda desde el input.
+   */
+  ejecutarBusqueda(termino: string): void {
+    this.terminoBuscar.set(termino);
+    this.busqueda$.next(termino.trim());
+  }
+
+  /**
+   * Solicitar comunicados al backend.
+   */
+  private cargarComunicados(
+    pagina: number,
+    buscar: string = this.terminoBuscar().trim()
+  ): void {
+
+    const solicitud = ++this.solicitudActual;
+
+    this.cargando.set(true);
+
+    this.comunicadosService
+      .getComunicadosBuscar(pagina, this.registrosPorPagina(), buscar)
+      .subscribe({
+
+        next: (respuesta) => {
+
+          // Ignorar respuestas de solicitudes anteriores.
+          if (solicitud !== this.solicitudActual) return;
+
+          // Reemplazar los registros por los de la página solicitada.
+          this.comunicados.set(respuesta.Data.filas);
+
+          // Actualizar el total real de registros.
+          this.totalBackend.set(respuesta.Data.total);
+
+          // Actualizar página actual.
+          this.paginaActual.set(pagina);
+
+          this.cargando.set(false);
+        },
+
+        error: (error) => {
+
+          if (solicitud !== this.solicitudActual) return;
+
+          console.error('Error al cargar comunicados:', error);
+
+          this.comunicados.set([]);
+          this.totalBackend.set(0);
+          this.cargando.set(false);
+
+          this.toast.error('No se pudieron cargar los comunicados.');
+        },
+
+      });
+  }
+
+  /**
+   * Cambiar a una página específica.
+   */
+  cambiarPagina(pagina: number): void {
+
+    if (this.cargando()) return;
+
+    if (pagina < 1 || pagina > this.totalPaginas()) return;
+
+    if (pagina === this.paginaActual()) return;
+
+    this.cargarComunicados(pagina);
+  }
+
+  paginaAnterior(): void {
+    this.cambiarPagina(this.paginaActual() - 1);
+  }
+
+  paginaSiguiente(): void {
+    this.cambiarPagina(this.paginaActual() + 1);
+  }
+
+  /**
+   * Recargar la primera página después de una modificación.
+   */
+  private recargarComunicados(): void {
     this.cargarComunicados(1);
   }
 
-  private cargarComunicados(pagina: number): void {
-    // cuando empieza la petiicon -> true 
-    this.cargando.set(true);
-
-    // Solicitar datos a Django-Como getComunicados() devuelve un Observable, necesitas suscribirte:
-    this.comunicadosService.getComunicados(pagina, 100).subscribe({
-
-      next: (respuesta) => {
-
-        // obtener comunicados
-        const nuevas = respuesta.Data.filas;
-
-        // actualizar señal comunicados -> Angular te entrega el valor actual mediante: actual
-        this.comunicados.update(actual => {
-
-          //          crea un conjunto de los IDs extraidos.
-          const idsExistentes = new Set(actual.map(c => c.id));
-
-          // De los comunicados nuevos, quédate solamente con aquellas cuyo ID todavía no existe en comunicados.
-          const sinDuplicar = nuevas.filter(c => !idsExistentes.has(c.id));
-
-          // Agregar los nuevos comunicados
-          return [...actual, ...sinDuplicar];
-        });
-
-        // Guardar el total real de Django
-        this.totalBackend.set(respuesta.Data.total);
-        // Guardar la página actual
-        this.paginaActual.set(pagina);
-        // Terminar la carga
-        this.cargando.set(false);
-      },
-      error: () => this.cargando.set(false),
-    });
-  }
-
-
-  cargarMasComunicados(): void {
-    this.cargarComunicados(this.paginaActual() + 1);
-  }
-
-  
-
   // =========================
-  // NAVEGACIÓN Y ELIMINACIÓN —  
+  // NAVEGACIÓN Y ELIMINACIÓN
   // =========================
 
   crearComunicado(): void {
@@ -146,7 +183,6 @@ export class ListaComunicados {
   editarComunicado(id: string): void {
     this.router.navigate(['/dashboard/comunicados/editar', id]);
   }
-
 
   /** Eliminar comunicado */
   readonly comunicadoEliminarId = signal<string | null>(null);
@@ -162,10 +198,8 @@ export class ListaComunicados {
     this.comunicadosService.eliminarComunicado(id).subscribe({
       next: () => {
         console.log('Comunicado eliminado correctamente');
-        // recarga desde el inicio para reflejar el borrado
-        this.comunicados.set([]);
-        this.paginaActual.set(0);
-        this.cargarComunicados(1);
+
+        this.recargarComunicados();
         this.comunicadoEliminarId.set(null);
       },
       error: (error) => {
@@ -174,16 +208,18 @@ export class ListaComunicados {
     });
   }
 
-  
-  /** Activar comunicado */
+  // =========================
+  // ACTIVAR / DESACTIVAR
+  // =========================
+
   readonly comunicadoActivarId = signal<string | null>(null);
 
   seleccionarComunicadoActivar(id: string): void {
     this.comunicadoActivarId.set(id);
   }
 
-  /** Desactivar comunicado */
   readonly comunicadoDesactivarId = signal<string | null>(null);
+
   seleccionarComunicadoDesactivar(id: string): void {
     this.comunicadoDesactivarId.set(id);
   }
@@ -195,24 +231,22 @@ export class ListaComunicados {
     this.comunicadosService.activarComunicado(id).subscribe({
       next: () => {
         console.log('Comunicado activado correctamente');
-          //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Comunicado activado correctamente.');
-          this.cerrarModal('modalActivar');
-        // recarga desde el inicio para reflejar el borrado
-        this.comunicados.set([]);
-        this.paginaActual.set(0);
-        this.cargarComunicados(1);
+
+        this.toast.exito('Comunicado activado correctamente.');
+        this.cerrarModal('modalActivar');
+
+        this.recargarComunicados();
         this.comunicadoActivarId.set(null);
       },
       error: (err) => {
         console.error('Error al activar el comunicado:', err);
-        // Extrae el mensaje del backend si existe, sino usa uno por defecto
-            const msg = err?.error?.Errores.estado
-                    || err?.error?.Message 
-                    || err?.message 
-                    || 'Error al activar el comunicado.';
-            
-            this.toast.error(msg);
+
+        const msg = err?.error?.Errores?.estado
+          || err?.error?.Message
+          || err?.message
+          || 'Error al activar el comunicado.';
+
+        this.toast.error(msg);
       },
     });
   }
@@ -224,48 +258,45 @@ export class ListaComunicados {
     this.comunicadosService.desactivarComunicado(id).subscribe({
       next: () => {
         console.log('Comunicado desactivado correctamente');
-         //  1. MOSTRAR TOAST DE ÉXITO
-          this.toast.exito('Comunicado desactivado correctamente.');
-          this.cerrarModal('modalDesactivar');
-        // recarga desde el inicio para reflejar el borrado
-        this.comunicados.set([]);
-        this.paginaActual.set(0);
-        this.cargarComunicados(1);
+
+        this.toast.exito('Comunicado desactivado correctamente.');
+        this.cerrarModal('modalDesactivar');
+
+        this.recargarComunicados();
         this.comunicadoDesactivarId.set(null);
       },
       error: (err) => {
         console.error('Error al desactivar el comunicado:', err);
-        // Extrae el mensaje del backend si existe, sino usa uno por defecto
-            const msg = err?.error?.Errores.estado
-                    || err?.error?.Message 
-                    || err?.message 
-                    || 'Error al desactivar el comunicado.';
-            
-            this.toast.error(msg);
+
+        const msg = err?.error?.Errores?.estado
+          || err?.error?.Message
+          || err?.message
+          || 'Error al desactivar el comunicado.';
+
+        this.toast.error(msg);
       },
     });
   }
 
+  // =========================
+  // MODALES
+  // =========================
 
-   /** Cierra el modal de Bootstrap 4 de forma segura */
+  /** Cierra el modal de Bootstrap 4 de forma segura */
   cerrarModal(idModal: string): void {
     const modal = document.getElementById(idModal);
     if (!modal) return;
 
-    // 1. Remover clases y atributos que mantienen el modal abierto en Bootstrap 4
     modal.classList.remove('show');
     modal.setAttribute('aria-hidden', 'true');
     modal.style.display = 'none';
 
-    // 2. Limpiar el fondo oscuro (backdrop) si se quedó "pegado"
     const backdrops = document.querySelectorAll('.modal-backdrop');
     backdrops.forEach(backdrop => backdrop.remove());
 
-    // 3. Restaurar el scroll normal del cuerpo de la página
     document.body.classList.remove('modal-open');
     document.body.style.overflow = '';
     document.body.style.paddingRight = '';
   }
 
- 
 }

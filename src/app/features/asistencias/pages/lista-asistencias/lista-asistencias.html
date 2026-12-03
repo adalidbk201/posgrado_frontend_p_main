@@ -140,7 +140,9 @@
               @for (asistencia of listAsistencias(); track asistencia.id; let idx = $index) {
                 <tr class="table-row">
                   <td class="col-number">
-                    <span class="row-number">{{ idx + 1 }}</span>
+                    <span class="row-number">
+                      {{ (paginaActual() - 1) * registrosPorPagina() + idx + 1 }}
+                    </span>
                   </td>
                   <td>
                     <div class="cell-person">
@@ -233,6 +235,51 @@
               }
             </tbody>
           </table>
+
+          <!-- PAGINACIÓN -->
+           @if (colacionSeleccionada() && totalAsistencias() > 0) {
+
+              <div class="pagination-container">
+
+                <div class="pagination-info">
+                  Mostrando
+                  <strong>{{ registroInicial() }}</strong>
+                  -
+                  <strong>{{ registroFinal() }}</strong>
+                  de
+                  <strong>{{ totalAsistencias() }}</strong>
+                  asistencias
+                </div>
+
+                <div class="pagination-controls">
+
+                  <button
+                    type="button"
+                    class="pagination-btn"
+                    (click)="paginaAnterior()"
+                    [disabled]="paginaActual() === 1 || cargando()"
+                  >
+                    Anterior
+                  </button>
+
+                  <span class="pagination-current">
+                    Página {{ paginaActual() }} de {{ totalPaginas() }}
+                  </span>
+
+                  <button
+                    type="button"
+                    class="pagination-btn"
+                    (click)="paginaSiguiente()"
+                    [disabled]="paginaActual() >= totalPaginas() || cargando()"
+                  >
+                    Siguiente
+                  </button>
+
+                </div>
+
+              </div>
+
+            }
         } @else {
           <!-- ESTADO VACÍO -->
           <div class="empty-state">

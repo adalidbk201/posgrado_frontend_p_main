@@ -32,16 +32,25 @@
         <circle cx="11" cy="11" r="8"/>
         <path d="M21 21l-4.35-4.35"/>
       </svg>
-      <input 
+      <input
         type="text"
         class="search-input"
         #txtBuscar
+        [value]="terminoBuscar()"
         placeholder="Buscar por sala, programa o descripción..."
         (input)="ejecutarBusqueda(txtBuscar.value)"
-        aria-label="Buscar colaciones">
-      @if (txtBuscar.value) {
-        <button type="button" class="clear-search" (click)="txtBuscar.value=''; ejecutarBusqueda('')" aria-label="Limpiar búsqueda">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        aria-label="Buscar colaciones"
+      >
+
+      @if (terminoBuscar()) {
+        <button
+          type="button"
+          class="clear-search"
+          (click)="txtBuscar.value=''; limpiarBusqueda()"
+          aria-label="Limpiar búsqueda"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"/>
             <line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
@@ -51,7 +60,8 @@
 
     <div class="results-info">
       <span class="results-count">
-        {{ listColaciones().length }} {{ listColaciones().length === 1 ? 'colación' : 'colaciones' }}
+        {{ totalColaciones() }}
+        {{ totalColaciones() === 1 ? 'colación' : 'colaciones' }}
       </span>
     </div>
   </div>
@@ -76,7 +86,9 @@
           @for (colacion of listColaciones(); track colacion.id; let idx = $index) {
             <tr class="table-row">
               <td class="col-number">
-                <span class="row-number">{{ idx + 1 }}</span>
+                <span class="row-number">
+                  {{ (paginaActual() - 1) * registrosPorPagina() + idx + 1 }}
+                </span>
               </td>
               <td>
                 <div class="cell-fecha">
@@ -227,6 +239,79 @@
       </div>
     }
   </div>
+
+  <!-- paginacion -->
+   @if (totalColaciones() > 0) {
+  <div class="pagination-container">
+
+    <div class="pagination-info">
+      Mostrando
+      <strong>
+        {{ (paginaActual() - 1) * registrosPorPagina() + 1 }}
+      </strong>
+      -
+      <strong>
+        {{ Math.min(paginaActual() * registrosPorPagina(), totalColaciones()) }}
+      </strong>
+      de
+      <strong>{{ totalColaciones() }}</strong>
+      colaciones
+    </div>
+
+    <div class="pagination-controls">
+
+      <button
+        type="button"
+        class="pagination-btn"
+        [disabled]="paginaActual() === 1 || cargando()"
+        (click)="cambiarPagina(paginaActual() - 1)"
+        aria-label="Página anterior"
+      >
+        &laquo;
+      </button>
+
+      @for (pagina of paginas(); track pagina) {
+        <button
+          type="button"
+          class="pagination-btn"
+          [class.active]="paginaActual() === pagina"
+          [disabled]="cargando()"
+          (click)="cambiarPagina(pagina)"
+        >
+          {{ pagina }}
+        </button>
+      }
+
+      <button
+        type="button"
+        class="pagination-btn"
+        [disabled]="paginaActual() >= totalPaginas() || cargando()"
+        (click)="cambiarPagina(paginaActual() + 1)"
+        aria-label="Página siguiente"
+      >
+        &raquo;
+      </button>
+
+    </div>
+
+    <div class="pagination-size">
+      <label for="limiteColaciones">Registros por página:</label>
+
+      <select
+        id="limiteColaciones"
+        [value]="registrosPorPagina()"
+        [disabled]="cargando()"
+        (change)="cambiarLimite(+$any($event.target).value)"
+      >
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+
+  </div>
+}
 
 </section>
 
