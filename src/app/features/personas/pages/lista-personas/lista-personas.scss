@@ -433,7 +433,8 @@ html[data-theme='dark'] :host {
   gap: 16px;
   flex-wrap: wrap;
   padding: 18px 20px;
-  border-top: 1px solid var(--border-color, #e5e7eb);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .pagination-info {
@@ -442,26 +443,58 @@ html[data-theme='dark'] :host {
   gap: 20px;
   flex-wrap: wrap;
   font-size: 13px;
-  color: var(--text-secondary, #64748b);
-}
+  color: var(--color-text-secondary);
 
-.pagination-info strong {
-  color: var(--text-primary, #1e293b);
+  strong {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
 }
 
 .page-size {
   display: flex;
   align-items: center;
   gap: 8px;
-}
 
-.page-size select {
-  padding: 6px 10px;
-  border: 1px solid var(--border-color, #d1d5db);
-  border-radius: 6px;
-  background: var(--surface-color, #fff);
-  color: var(--text-primary, #1e293b);
-  outline: none;
+  label {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  select {
+    padding: 6px 28px 6px 10px; // Espacio extra a la derecha para la flecha nativa
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background-color: var(--color-surface);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 6px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    color: var(--color-text-primary);
+    outline: none;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    appearance: none; // Elimina la flecha nativa del navegador para usar la nuestra
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
+
+    &:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 3px rgba(56, 164, 232, 0.15); // Coincide con tu --color-primary
+    }
+
+    // ⚠️ CRUCIAL PARA DARK MODE: 
+    // Los navegadores (especialmente Chrome en Windows) no heredan el fondo 
+    // de las opciones del select. Esto fuerza el color correcto.
+    option {
+      background-color: var(--color-surface);
+      color: var(--color-text-primary);
+      padding: 8px;
+    }
+  }
 }
 
 .pagination-controls {
@@ -474,29 +507,67 @@ html[data-theme='dark'] :host {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  border: 1px solid var(--border-color, #e5e7eb);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  background: var(--surface-color, #fff);
-  color: var(--text-primary, #334155);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover:not(:disabled):not(.active) {
+    background: var(--color-surface-hover);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  &.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff; // Siempre blanco para garantizar contraste sobre el primario
+    box-shadow: var(--shadow-sm);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+  }
+
+  // Estilos para iconos SVG (flechas, etc.)
+  svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor; // Hereda el color del texto (útil para hover/active)
+  }
 }
 
-.pagination-btn:hover:not(:disabled) {
-  border-color: var(--primary-color, #2563eb);
-  color: var(--primary-color, #2563eb);
+// =========================
+// RESPONSIVE
+// =========================
+@media (max-width: 640px) {
+  .pagination-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  
+  .pagination-info {
+    justify-content: center;
+    text-align: center;
+  }
+  
+  .pagination-controls {
+    justify-content: center;
+  }
 }
 
-.pagination-btn.active {
-  background: var(--primary-color, #2563eb);
-  border-color: var(--primary-color, #2563eb);
-  color: #fff;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 
 @media (max-width: 650px) {
   .pagination-container {

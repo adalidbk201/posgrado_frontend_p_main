@@ -457,16 +457,16 @@ html[data-theme='dark'] :host {
   flex-wrap: wrap;
   gap: 16px;
   padding: 18px 20px;
-  border-top: 1px solid var(--border-color);
-  background: var(--surface-color);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .pagination-info {
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 13px;
 
   strong {
-    color: var(--text-primary);
+    color: var(--color-text-primary);
     font-weight: 600;
   }
 }
@@ -475,20 +475,40 @@ html[data-theme='dark'] :host {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 13px;
 
   select {
-    padding: 7px 10px;
-    border: 1px solid var(--border-color);
+    padding: 7px 28px 7px 10px; // Espacio extra a la derecha para la flecha SVG
+    border: 1px solid var(--color-border);
     border-radius: 7px;
-    background: var(--surface-color);
-    color: var(--text-primary);
+    background-color: var(--color-surface);
+    // Flecha SVG personalizada que se ve bien en ambos temas
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 8px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    color: var(--color-text-primary);
     outline: none;
     cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    appearance: none; // Elimina la flecha nativa del navegador
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
 
     &:focus {
-      border-color: var(--primary-color);
+      border-color: var(--color-primary);
+      // Anillo de enfoque dinámico que usa tu color primario con 20% de opacidad
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+    }
+
+    // ⚠️ FIX CRÍTICO PARA DARK MODE:
+    // Fuerza el color de fondo y texto de las opciones desplegables
+    option {
+      background-color: var(--color-surface);
+      color: var(--color-text-primary);
     }
   }
 }
@@ -500,33 +520,53 @@ html[data-theme='dark'] :host {
 }
 
 .pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 34px;
   height: 34px;
   padding: 0 9px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-border);
   border-radius: 7px;
-  background: var(--surface-color);
-  color: var(--text-primary);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
 
-  &:hover:not(:disabled) {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-    background: var(--hover-color, var(--surface-color));
+  &:hover:not(:disabled):not(.active) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background: var(--color-surface-hover);
   }
 
   &.active {
-    background: var(--primary-color);
-    border-color: var(--primary-color);
-    color: #fff;
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff; // Siempre blanco para garantizar contraste sobre el primario
     font-weight: 600;
+    box-shadow: var(--shadow-sm);
   }
 
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    border-color: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    stroke: currentColor; // Hace que el icono herede el color del texto (útil en hover/active)
   }
 }
 
@@ -535,9 +575,13 @@ html[data-theme='dark'] :host {
   justify-content: center;
   align-items: center;
   min-height: 180px;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
 
 @media (max-width: 768px) {
   .pagination-container {
@@ -553,10 +597,12 @@ html[data-theme='dark'] :host {
 @media (max-width: 480px) {
   .pagination-container {
     flex-direction: column;
+    gap: 12px;
   }
 
   .pagination-size {
     justify-content: center;
+    width: 100%; // Ocupa todo el ancho en móviles para mejor toque
   }
 
   .pagination-controls {
@@ -564,7 +610,6 @@ html[data-theme='dark'] :host {
     flex-wrap: wrap;
   }
 }
-
 /* =========================
    ESTADO VACÍO
 ========================= */

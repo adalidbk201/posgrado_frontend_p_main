@@ -451,6 +451,10 @@ html[data-theme='dark'] :host {
     }
   }
 }
+// =====================================================
+// PAGINACIÓN (Adaptado a variables de tema claro/oscuro)
+// =====================================================
+
 .pagination-container {
   display: flex;
   align-items: center;
@@ -459,15 +463,19 @@ html[data-theme='dark'] :host {
   gap: 16px;
   padding: 16px 20px;
   margin-top: 15px;
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e7eb);
+  
+  // Variables de tema actualizadas
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e5e7eb);
   border-radius: 10px;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
   font-size: 13px;
 }
 
 /* Información de registros */
 .pagination-info {
-  color: var(--text-secondary, #6b7280);
+  color: var(--color-text-secondary, #6b7280);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -489,36 +497,41 @@ html[data-theme='dark'] :host {
   align-items: center;
   justify-content: center;
 
-  border: 1px solid var(--border-color, #d1d5db);
+  // Variables de tema actualizadas
+  border: 1px solid var(--color-border, #d1d5db);
   border-radius: 6px;
-  background: var(--bg-card, #ffffff);
-  color: var(--text-primary, #374151);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-primary, #374151);
 
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast, 0.2s ease);
 
   &:hover:not(:disabled):not(.active) {
-    background: var(--bg-hover, #f3f4f6);
-    border-color: var(--primary-color, #1e40af);
-    color: var(--primary-color, #1e40af);
+    background: var(--color-surface-hover, #f3f4f6);
+    border-color: var(--color-primary, #1e40af);
+    color: var(--color-primary, #1e40af);
   }
 
   &.active {
-    background: var(--primary-color, #1e40af);
-    border-color: var(--primary-color, #1e40af);
-    color: #ffffff;
+    background: var(--color-primary, #1e40af);
+    border-color: var(--color-primary, #1e40af);
+    color: #ffffff; // El blanco funciona bien sobre el primary tanto en light (#1e40af) como en dark (#38a4e8)
     font-weight: 600;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.1));
   }
 
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+    background: var(--color-surface, #ffffff);
+    color: var(--color-text-muted, #9ca3af);
+    border-color: var(--color-border, #e5e7eb);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--primary-color, #1e40af);
+    outline: 2px solid var(--color-primary, #1e40af);
     outline-offset: 2px;
   }
 }
@@ -531,7 +544,7 @@ html[data-theme='dark'] :host {
 
   label {
     margin: 0;
-    color: var(--text-secondary, #6b7280);
+    color: var(--color-text-secondary, #6b7280);
     font-size: 12px;
     white-space: nowrap;
   }
@@ -541,23 +554,27 @@ html[data-theme='dark'] :host {
     min-width: 65px;
     padding: 0 25px 0 10px;
 
-    border: 1px solid var(--border-color, #d1d5db);
+    // Variables de tema actualizadas
+    border: 1px solid var(--color-border, #d1d5db);
     border-radius: 6px;
-    background-color: var(--bg-card, #ffffff);
-    color: var(--text-primary, #374151);
+    background-color: var(--color-surface, #ffffff);
+    color: var(--color-text-primary, #374151);
 
     font-size: 12px;
     cursor: pointer;
     outline: none;
-    transition: border-color 0.2s ease;
+    transition: border-color var(--transition-fast, 0.2s ease), box-shadow var(--transition-fast, 0.2s ease);
 
     &:focus {
-      border-color: var(--primary-color, #1e40af);
+      border-color: var(--color-primary, #1e40af);
+      // Anillo de enfoque sutil usando la variante light del color primario
+      box-shadow: 0 0 0 2px var(--color-primary-light, rgba(30, 64, 175, 0.2));
     }
 
     &:disabled {
       opacity: 0.6;
       cursor: not-allowed;
+      background-color: var(--color-background-secondary, #f9fafb);
     }
   }
 }

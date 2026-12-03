@@ -580,6 +580,8 @@ html[data-theme='dark'] :host {
     &:active { transform: translateY(0); }
   }
 }
+
+/* PAGINACION*/
 .pagination-container {
   display: flex;
   justify-content: space-between;
@@ -587,18 +589,20 @@ html[data-theme='dark'] :host {
   gap: 16px;
   padding: 16px 20px;
   margin-top: 12px;
-  background: var(--bg-card, #ffffff);
-  border: 1px solid var(--border-color, #e5e7eb);
+  
+  // Variables de tema actualizadas
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e5e7eb);
   border-radius: 10px;
   flex-wrap: wrap;
 }
 
 .pagination-info {
   font-size: 13px;
-  color: var(--text-secondary, #6b7280);
+  color: var(--color-text-secondary, #6b7280);
 
   strong {
-    color: var(--text-primary, #1f2937);
+    color: var(--color-text-primary, #1f2937);
     font-weight: 600;
     margin: 0 2px;
   }
@@ -612,31 +616,40 @@ html[data-theme='dark'] :host {
 
 .pagination-btn {
   padding: 8px 15px;
-  border: 1px solid var(--border-color, #d1d5db);
+  
+  // Variables de tema actualizadas
+  border: 1px solid var(--color-border, #d1d5db);
   border-radius: 7px;
-  background: var(--bg-card, #ffffff);
-  color: var(--text-primary, #374151);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-primary, #374151);
+  
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast, 0.2s ease);
 
   &:hover:not(:disabled) {
-    background: var(--primary-color, #1e40af);
-    border-color: var(--primary-color, #1e40af);
+    background: var(--color-primary, #1e40af);
+    border-color: var(--color-primary, #1e40af);
     color: #ffffff;
   }
 
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+    color: var(--color-text-muted, #9ca3af);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary, #1e40af);
+    outline-offset: 2px;
   }
 }
 
 .pagination-current {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary, #374151);
+  color: var(--color-text-primary, #374151);
   white-space: nowrap;
 }
 
