@@ -430,9 +430,11 @@ export class ListaAsignaciones {
   private cargarAsignaciones(pagina: number): void {
     const solicitudActual = this.solicitudPlano;
 
-    this.asignacionesService.getAsignaciones(pagina, 100).subscribe({
+    this.asignacionesService.getAsignaciones(pagina, 50).subscribe({
       next: respuesta => {
         if (solicitudActual !== this.solicitudPlano) return;
+
+         
 
         const nuevas = respuesta.Data.filas;
 
@@ -447,6 +449,9 @@ export class ListaAsignaciones {
 
           return [...actuales, ...sinDuplicar];
         });
+
+        
+
 
         this.paginaPlano = pagina;
       },
