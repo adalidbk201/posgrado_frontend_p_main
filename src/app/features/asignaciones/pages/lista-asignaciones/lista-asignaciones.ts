@@ -425,41 +425,44 @@ export class ListaAsignaciones {
   }
 
   private paginaPlano = 0;
-  private solicitudPlano = 0;
+private solicitudPlano = 0;
 
-  private cargarAsignaciones(pagina: number): void {
-    const solicitudActual = this.solicitudPlano;
+private cargarAsignaciones(pagina: number): void {
+  const solicitudActual = this.solicitudPlano;
 
-    this.asignacionesService.getAsignaciones(pagina, 50).subscribe({
-      next: respuesta => {
-        if (solicitudActual !== this.solicitudPlano) return;
+  this.asignacionesService.getAsignaciones(pagina, 100).subscribe({
+    next: respuesta => {
+      if (solicitudActual !== this.solicitudPlano) return;
 
-         
+      const nuevas = respuesta.Data.filas;
 
-        const nuevas = respuesta.Data.filas;
+      this.asignaciones.update(actuales => {
+        const idsExistentes = new Set(actuales.map(a => a.id));
 
-        this.asignaciones.update(actuales => {
-          const idsExistentes = new Set(
-            actuales.map(asignacion => asignacion.id)
-          );
+        const sinDuplicar = nuevas.filter(
+          asignacion => !idsExistentes.has(asignacion.id)
+        );
 
-          const sinDuplicar = nuevas.filter(
-            asignacion => !idsExistentes.has(asignacion.id)
-          );
+        return [...actuales, ...sinDuplicar];
+      });
 
-          return [...actuales, ...sinDuplicar];
-        });
+      this.paginaPlano = pagina;
 
-        
+      const totalPaginas = Math.ceil(respuesta.Data.total / 50);
 
+      console.log('Página cargada:', pagina);
+      console.log('Total de páginas:', totalPaginas);
+      console.log('Total acumulado:', this.asignaciones().length);
 
-        this.paginaPlano = pagina;
-      },
-      error: error => {
-        console.error('Error al cargar las asignaciones del plano:', error);
-      },
-    });
-  }
+      if (pagina < totalPaginas) {
+        this.cargarAsignaciones(pagina + 1);
+      }
+    },
+    error: error => {
+      console.error('Error al cargar asignaciones:', error);
+    }
+  });
+}
 
   cargarMasAsignaciones(): void {
     this.cargarAsignaciones(this.paginaActual() + 1);
